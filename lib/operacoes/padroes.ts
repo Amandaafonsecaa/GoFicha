@@ -3,7 +3,7 @@ import { avaliarPedido } from './regras.ts'
 import { tipos, type Pedido, type Snapshot } from './snapshot.ts'
 
 const dimensoes = ['transportadora', 'uf', 'cd', 'turno', 'maquina', 'lote', 'brinde', 'cd_turno'] as const
-type Dimensao = typeof dimensoes[number]
+type Dimensao = (typeof dimensoes)[number]
 
 const MIN_CASOS_GRUPO = 20
 const MIN_CASOS_BASE = 20
@@ -25,14 +25,15 @@ export function lerConsultaPadroes(params: URLSearchParams) {
   const marca = preenchidos.get('marca')
   const inicio = preenchidos.get('inicio')
   const fim = preenchidos.get('fim')
-  if (!dimensoes.includes(dimensao) || (tipo !== 'todos' && !tipos.includes(tipo))) throw new Error('Dimensão ou tipo inválido')
+  if (!dimensoes.includes(dimensao) || (tipo !== 'todos' && !tipos.includes(tipo)))
+    throw new Error('Dimensão ou tipo inválido')
   validarPeriodo(inicio, fim)
   return { dimensao, tipo, marca, inicio, fim }
 }
 
 export function valorDimensao(pedido: Pedido, dimensao: Dimensao) {
   if (dimensao === 'brinde') {
-    const valor = pedido.brinde ?? (pedido.identidadeOrigem[2] === 'true')
+    const valor = pedido.brinde ?? pedido.identidadeOrigem[2] === 'true'
     return valor ? 'com_brinde' : 'sem_brinde'
   }
   if (dimensao === 'cd_turno') return `${pedido.cd} · ${pedido.turno}`
@@ -71,36 +72,53 @@ export function consultarPadroes(snapshot: Snapshot, consulta: ReturnType<typeof
     }
   }
 
-  const grupos = [...alvo].map(([valor, { contagem, riscoCentavos }]) => {
-    const participacao = contagem / totalElegivel
-    const contagemBase = base.get(valor) ?? 0
-    const participacaoBase = totalBase ? contagemBase / totalBase : null
-    const esperado = participacaoBase === null ? null : totalElegivel * participacaoBase
-    const razao = participacaoBase ? participacao / participacaoBase : null
-    const diferencaPp = participacaoBase === null ? null : (participacao - participacaoBase) * 100
-    // Compare as frações pelos contadores para respeitar os limites exatos.
-    const numeradorAlvo = contagem * totalBase
-    const numeradorBase = contagemBase * totalElegivel
-    const atingiuRazao = contagemBase > 0 && numeradorAlvo >= RAZAO_MINIMA * numeradorBase
-    const atingiuDiferenca = 100 * (numeradorAlvo - numeradorBase) >= DIFERENCA_MINIMA_PP * totalElegivel * totalBase
-    const concentracao = totalBase < MIN_CASOS_BASE ? null :
-      contagem >= MIN_CASOS_GRUPO && (atingiuRazao || atingiuDiferenca)
-    const filtroFila = {
-      [dimensao]: valor,
-      ...(tipo === 'todos' ? {} : { tipo }),
-      ...(marca ? { marca } : {}),
-      ...(inicio ? { inicio } : {}),
-      ...(fim ? { fim } : {}),
-    }
-    return {
-      valor, contagem, participacao, participacaoBase, diferencaPp, esperado, razao, concentracao,
-      riscoEstimadoTotal: riscoCentavos / 100, filtroFila,
-    }
-  }).sort((a, b) => b.contagem - a.contagem || a.valor.localeCompare(b.valor))
+  const grupos = [...alvo]
+    .map(([valor, { contagem, riscoCentavos }]) => {
+      const participacao = contagem / totalElegivel
+      const contagemBase = base.get(valor) ?? 0
+      const participacaoBase = totalBase ? contagemBase / totalBase : null
+      const esperado = participacaoBase === null ? null : totalElegivel * participacaoBase
+      const razao = participacaoBase ? participacao / participacaoBase : null
+      const diferencaPp = participacaoBase === null ? null : (participacao - participacaoBase) * 100
+      // Compare as frações pelos contadores para respeitar os limites exatos.
+      const numeradorAlvo = contagem * totalBase
+      const numeradorBase = contagemBase * totalElegivel
+      const atingiuRazao = contagemBase > 0 && numeradorAlvo >= RAZAO_MINIMA * numeradorBase
+      const atingiuDiferenca = 100 * (numeradorAlvo - numeradorBase) >= DIFERENCA_MINIMA_PP * totalElegivel * totalBase
+      const concentracao =
+        totalBase < MIN_CASOS_BASE ? null : contagem >= MIN_CASOS_GRUPO && (atingiuRazao || atingiuDiferenca)
+      const filtroFila = {
+        [dimensao]: valor,
+        ...(tipo === 'todos' ? {} : { tipo }),
+        ...(marca ? { marca } : {}),
+        ...(inicio ? { inicio } : {}),
+        ...(fim ? { fim } : {}),
+      }
+      return {
+        valor,
+        contagem,
+        participacao,
+        participacaoBase,
+        diferencaPp,
+        esperado,
+        razao,
+        concentracao,
+        riscoEstimadoTotal: riscoCentavos / 100,
+        filtroFila,
+      }
+    })
+    .sort((a, b) => b.contagem - a.contagem || a.valor.localeCompare(b.valor))
 
   return {
-    snapshotId: snapshot.snapshotId, dataReferencia: snapshot.dataReferencia, simulado: snapshot.simulado,
-    ...consulta, unidade: 'casos', totalElegivel, semInformacao, totalBase, grupos,
+    snapshotId: snapshot.snapshotId,
+    dataReferencia: snapshot.dataReferencia,
+    simulado: snapshot.simulado,
+    ...consulta,
+    unidade: 'casos',
+    totalElegivel,
+    semInformacao,
+    totalBase,
+    grupos,
   }
 }
 
@@ -124,35 +142,62 @@ export function padroesDoPedido(snapshot: Snapshot, pedido: Pedido, tipo: string
     }
     const grupo = resultado.grupos.find(grupo => grupo.valor === valor && grupo.concentracao === true)
     if (!grupo || grupo.participacaoBase === null || grupo.diferencaPp === null) return []
-    return [{
-      dimensao, ...grupo, participacaoBase: grupo.participacaoBase, diferencaPp: grupo.diferencaPp,
-      totalElegivel: resultado.totalElegivel, totalBase: resultado.totalBase,
-      contagemBase: Math.round(grupo.participacaoBase * resultado.totalBase),
-    }]
+    return [
+      {
+        dimensao,
+        ...grupo,
+        participacaoBase: grupo.participacaoBase,
+        diferencaPp: grupo.diferencaPp,
+        totalElegivel: resultado.totalElegivel,
+        totalBase: resultado.totalBase,
+        contagemBase: Math.round(grupo.participacaoBase * resultado.totalBase),
+      },
+    ]
   })
   const separacao = sinais.filter(sinal => dimensoesSeparacao.has(sinal.dimensao))
   const recorteSeparacao = haSinalCdTurno
     ? separacao.find(sinal => sinal.dimensao === 'cd_turno')
     : separacao.sort((a, b) => b.diferencaPp - a.diferencaPp || b.contagem - a.contagem)[0]
-  return sinais.filter(sinal => !dimensoesSeparacao.has(sinal.dimensao) || sinal === recorteSeparacao)
+  return sinais
+    .filter(sinal => !dimensoesSeparacao.has(sinal.dimensao) || sinal === recorteSeparacao)
     .slice(0, LIMITE_PADROES_CASO)
 }
 
 const rotulosDimensao: Partial<Record<Dimensao, string>> = {
-  maquina: 'Máquina', brinde: 'Brinde', cd: 'CD', turno: 'Turno', cd_turno: 'CD e turno', lote: 'Lote',
+  maquina: 'Máquina',
+  brinde: 'Brinde',
+  cd: 'CD',
+  turno: 'Turno',
+  cd_turno: 'CD e turno',
+  lote: 'Lote',
 }
 const rotulosTipo: Record<string, string> = {
-  falha_personalizacao: 'falha de personalização', item_faltante: 'item faltante', vazamento_produto: 'vazamento de produto',
+  falha_personalizacao: 'falha de personalização',
+  item_faltante: 'item faltante',
+  vazamento_produto: 'vazamento de produto',
 }
 const percentual = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 1 })
 const decimal = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 })
 
 export function descreverPadrao(padrao: ReturnType<typeof padroesDoPedido>[number], tipo: string) {
-  const { dimensao, valor, contagem, totalElegivel, participacao, contagemBase, totalBase,
-    participacaoBase, diferencaPp, razao } = padrao
-  const grupo = dimensao === 'brinde'
-    ? (valor === 'com_brinde' ? 'Pedidos com brinde' : 'Pedidos sem brinde')
-    : `${rotulosDimensao[dimensao]} ${valor}`
+  const {
+    dimensao,
+    valor,
+    contagem,
+    totalElegivel,
+    participacao,
+    contagemBase,
+    totalBase,
+    participacaoBase,
+    diferencaPp,
+    razao,
+  } = padrao
+  const grupo =
+    dimensao === 'brinde'
+      ? valor === 'com_brinde'
+        ? 'Pedidos com brinde'
+        : 'Pedidos sem brinde'
+      : `${rotulosDimensao[dimensao]} ${valor}`
   const comparacao = `${contagem}/${totalElegivel} (${percentual.format(participacao)}) dos casos de ${rotulosTipo[tipo] ?? tipo.replaceAll('_', ' ')}`
   const base = `${contagemBase}/${totalBase} (${percentual.format(participacaoBase)}) das demais exceções comparáveis`
   const diferenca = `+${decimal.format(diferencaPp)} p.p.`

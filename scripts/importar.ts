@@ -22,9 +22,14 @@ async function importar() {
   const [pedidos, clientes, transportadoras] = await Promise.all(
     ['pedidos_excecao.csv', 'clientes.csv', 'transportadoras.csv'].map(nome => readFile(join(pasta, nome), 'utf8')),
   )
-  const snapshot = criarSnapshot({ pedidos, clientes, transportadoras }, {
-    dataReferencia, feriados, simulado: false,
-  })
+  const snapshot = criarSnapshot(
+    { pedidos, clientes, transportadoras },
+    {
+      dataReferencia,
+      feriados,
+      simulado: false,
+    },
+  )
 
   const destino = '.goficha-local'
   await mkdir(destino, { recursive: true, mode: 0o700 })
@@ -37,7 +42,9 @@ async function importar() {
   }
   const calendario = operacoes ? 'Operações' : 'personalizado'
   const datas = snapshot.feriados.join(', ') || 'nenhum feriado'
-  console.log(`Calendário ${calendario} | referência ${snapshot.dataReferencia} | dias úteis de segunda a sexta | ${datas}`)
+  console.log(
+    `Calendário ${calendario} | referência ${snapshot.dataReferencia} | dias úteis de segunda a sexta | ${datas}`,
+  )
   console.log(`Snapshot ${snapshot.snapshotId} importado com ${snapshot.pedidos.length} pedidos.`)
 }
 

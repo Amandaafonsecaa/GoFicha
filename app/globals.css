@@ -7,10 +7,10 @@
   --papel: #dcdad5;
   --papel-claro: #f2f0eb;
   --tinta: #151515;
-  --grafite: #a19e97;       /* texto secundário sobre a mesa (≈7:1) */
+  --grafite: #a19e97; /* texto secundário sobre a mesa (≈7:1) */
   --grafite-papel: #5e5c57; /* texto secundário sobre papel (≈5,6:1) */
   --texto: #ecebe7;
-  --fita: #d4bf5c;          /* único acento */
+  --fita: #d4bf5c; /* único acento */
   --fita-suave: rgb(212 191 92 / 14%);
 
   --raio: 10px;
@@ -25,9 +25,14 @@
   color-scheme: dark;
 }
 
-* { box-sizing: border-box; }
+* {
+  box-sizing: border-box;
+}
 
-html, body { margin: 0; }
+html,
+body {
+  margin: 0;
+}
 
 body {
   min-height: 100dvh;
@@ -59,14 +64,28 @@ body::before {
 }
 
 @media (max-width: 640px) {
-  .conteudo { padding: 20px 16px 88px; }
+  .conteudo {
+    padding: 20px 16px 88px;
+  }
 }
 
-h1, h2, h3 { font-family: var(--fonte-titulo), var(--fonte-texto), sans-serif; margin: 0; }
+h1,
+h2,
+h3 {
+  font-family: var(--fonte-titulo), var(--fonte-texto), sans-serif;
+  margin: 0;
+}
 
-a { color: inherit; }
+a {
+  color: inherit;
+}
 
-button, input, select { font: inherit; color: inherit; }
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
 
 :focus-visible {
   outline: 2px solid var(--fita);
@@ -89,7 +108,9 @@ button, input, select { font: inherit; color: inherit; }
   color: var(--tinta);
   border-radius: var(--raio-pequeno);
 }
-.pular:focus { top: 12px; }
+.pular:focus {
+  top: 12px;
+}
 
 .faixa {
   position: fixed;
@@ -111,7 +132,9 @@ button, input, select { font: inherit; color: inherit; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 1ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 1ms !important;

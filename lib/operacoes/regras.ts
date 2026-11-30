@@ -16,8 +16,12 @@ export function avaliarPedido(pedido: Pedido, snapshot: Snapshot) {
   return { prazo, ...calcularRisco(pedido, pedido.casos, prazo.atraso) }
 }
 const TIPOS_COM_REENVIO = new Set([
-  'extravio', 'avaria_transporte', 'vazamento_produto', 'item_faltante',
-  'falha_personalizacao', 'devolvido_transportadora',
+  'extravio',
+  'avaria_transporte',
+  'vazamento_produto',
+  'item_faltante',
+  'falha_personalizacao',
+  'devolvido_transportadora',
 ])
 
 export function probabilidadeCancelamento(atraso: number) {
@@ -38,17 +42,19 @@ export function calcularPrazo(pedido: Pedido, snapshot: Snapshot) {
 
 export function calcularRisco(pedido: Pedido, casos: Caso[], atraso: number) {
   const valor = pedido.valorCentavos
-  const cmv = Math.round(valor * 30 / 100)
+  const cmv = Math.round((valor * 30) / 100)
   const custoReenvio = pedido.freteCentavos === null ? null : cmv + pedido.freteCentavos
   const probabilidade = pedido.entrega ? 0 : probabilidadeCancelamento(atraso)
-  const cancelamento = Math.round(probabilidade * valor / 100)
+  const cancelamento = Math.round((probabilidade * valor) / 100)
   const exigeAcao = casos.some(caso => TIPOS_COM_REENVIO.has(caso.tipo))
   const acao = exigeAcao ? custoReenvio : 0
   const riscoCentavos = cancelamento + (acao ?? 0)
   const recompra = pedido.cliente.receitaCentavos > 200_000 ? 0.6 : 0.2
   const ticket = pedido.cliente.receitaCentavos / pedido.cliente.numeroPedidos
   const nota: NotaDeCusto = {
-    parcelas: [{ rotulo: 'Exposição ao cancelamento', conta: `${probabilidade}% × valor pago`, valor: cancelamento / 100 }],
+    parcelas: [
+      { rotulo: 'Exposição ao cancelamento', conta: `${probabilidade}% × valor pago`, valor: cancelamento / 100 },
+    ],
     totalEmRisco: riscoCentavos / 100,
     custoAcaoSugerida: null,
     cmv: cmv / 100,

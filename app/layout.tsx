@@ -4,7 +4,12 @@ import { Navbar } from '../components/Navbar.tsx'
 import './globals.css'
 
 const inter = Inter({ subsets: ['latin'], variable: '--fonte-texto', display: 'swap' })
-const interTight = Inter_Tight({ subsets: ['latin'], weight: ['600', '800'], variable: '--fonte-titulo', display: 'swap' })
+const interTight = Inter_Tight({
+  subsets: ['latin'],
+  weight: ['600', '800'],
+  variable: '--fonte-titulo',
+  display: 'swap',
+})
 const mono = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '600'], variable: '--fonte-mono', display: 'swap' })
 
 export const metadata: Metadata = {
@@ -18,9 +23,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     // Vale só para os atributos desta tag; erros reais no resto da página continuam aparecendo.
     <html lang="pt-BR" className={`${inter.variable} ${interTight.variable} ${mono.variable}`} suppressHydrationWarning>
       <body>
-        <a className="pular" href="#conteudo">Pular para o conteúdo</a>
+        <a className="pular" href="#conteudo">
+          Pular para o conteúdo
+        </a>
         <Navbar />
-        <main id="conteudo" className="conteudo">{children}</main>
+        <main id="conteudo" className="conteudo">
+          {children}
+        </main>
         <div className="faixa" aria-hidden="true" />
       </body>
     </html>

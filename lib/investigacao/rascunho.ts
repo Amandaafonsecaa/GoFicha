@@ -22,18 +22,22 @@ const rotulosData: Record<string, string> = {
 }
 
 export function prepararComunicacao(dossie: Dossie) {
-  return (Object.keys(acoesComComunicacao) as AcaoComComunicacao[])
-    .map(acaoId => {
-      const { destinatario, fontes } = acoesComComunicacao[acaoId]
-      const fatos = dossie.fatos.filter(fato => fato.natureza === 'registrado' &&
-        fontes.some(fonte => fonte === fato.fonte) &&
-        typeof fato.valor === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(fato.valor))
-        .map(fato => {
-          const [ano, mes, dia] = String(fato.valor).split('-')
-          return { id: fato.id, texto: `${rotulosData[fato.fonte]} ${dia}/${mes}/${ano}.` }
-        })
-      return { acaoId, destinatario, fatos }
-    })
+  return (Object.keys(acoesComComunicacao) as AcaoComComunicacao[]).map(acaoId => {
+    const { destinatario, fontes } = acoesComComunicacao[acaoId]
+    const fatos = dossie.fatos
+      .filter(
+        fato =>
+          fato.natureza === 'registrado' &&
+          fontes.some(fonte => fonte === fato.fonte) &&
+          typeof fato.valor === 'string' &&
+          /^\d{4}-\d{2}-\d{2}$/.test(fato.valor),
+      )
+      .map(fato => {
+        const [ano, mes, dia] = String(fato.valor).split('-')
+        return { id: fato.id, texto: `${rotulosData[fato.fonte]} ${dia}/${mes}/${ano}.` }
+      })
+    return { acaoId, destinatario, fatos }
+  })
 }
 
 export function resolverMensagem(
@@ -47,10 +51,16 @@ export function resolverMensagem(
   const { fechamento } = acoesComComunicacao[opcao.acaoId]
   const abertura = `Olá! Estamos verificando uma ocorrência no pedido ${pedidoId}.`
   const proposta = rascunho as { destinatario?: unknown; fatos?: unknown } | null | undefined
-  if (!proposta || typeof proposta !== 'object' || Array.isArray(proposta) ||
-      Object.keys(proposta).length !== 2 || proposta.destinatario !== opcao.destinatario ||
-      !Array.isArray(proposta.fatos) || proposta.fatos.length > 2 ||
-      new Set(proposta.fatos).size !== proposta.fatos.length) {
+  if (
+    !proposta ||
+    typeof proposta !== 'object' ||
+    Array.isArray(proposta) ||
+    Object.keys(proposta).length !== 2 ||
+    proposta.destinatario !== opcao.destinatario ||
+    !Array.isArray(proposta.fatos) ||
+    proposta.fatos.length > 2 ||
+    new Set(proposta.fatos).size !== proposta.fatos.length
+  ) {
     return `${abertura} ${fechamento}`
   }
 

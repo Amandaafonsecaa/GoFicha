@@ -1,4 +1,7 @@
-.pagina { display: grid; gap: 24px; }
+.pagina {
+  display: grid;
+  gap: 24px;
+}
 
 .cabecalho {
   display: flex;
@@ -27,11 +30,22 @@
   color: var(--grafite);
 }
 
-.descricao strong { color: var(--texto); font-weight: 600; }
+.descricao strong {
+  color: var(--texto);
+  font-weight: 600;
+}
 
-.resumo { margin: 0; }
-.resumo dt { font-size: 12px; color: var(--grafite); }
-.resumo dd { margin: 2px 0 0; color: var(--grafite); }
+.resumo {
+  margin: 0;
+}
+.resumo dt {
+  font-size: 12px;
+  color: var(--grafite);
+}
+.resumo dd {
+  margin: 2px 0 0;
+  color: var(--grafite);
+}
 .numero {
   font-family: var(--fonte-titulo), sans-serif;
   font-weight: 800;
@@ -56,9 +70,16 @@
   background: var(--mesa-elevada);
   transition: border-color var(--rapido) ease;
 }
-.busca::placeholder { color: #8a877f; }
-.busca:hover { border-color: #55534f; }
-.busca:focus-visible { outline-offset: 0; border-color: var(--fita); }
+.busca::placeholder {
+  color: #8a877f;
+}
+.busca:hover {
+  border-color: #55534f;
+}
+.busca:focus-visible {
+  outline-offset: 0;
+  border-color: var(--fita);
+}
 
 .chip {
   min-height: 36px;
@@ -83,7 +104,10 @@
   list-style: none;
 }
 
-.itemLista { display: grid; gap: 8px; }
+.itemLista {
+  display: grid;
+  gap: 8px;
+}
 
 .ficha {
   display: grid;
@@ -99,7 +123,9 @@
   color: var(--tinta);
   cursor: pointer;
   position: relative;
-  transition: transform var(--rapido) var(--curva), box-shadow var(--rapido) ease;
+  transition:
+    transform var(--rapido) var(--curva),
+    box-shadow var(--rapido) ease;
 }
 
 /* canto dobrado, discreto */
@@ -114,30 +140,59 @@
   border-top-right-radius: var(--raio);
 }
 
-.ficha:hover { transform: translateX(4px); box-shadow: -4px 0 0 var(--fita); }
-.ficha:active { transform: translateX(2px) scale(0.995); }
-.ficha[data-selecionada] { box-shadow: -4px 0 0 var(--fita); }
+.ficha:hover {
+  transform: translateX(4px);
+  box-shadow: -4px 0 0 var(--fita);
+}
+.ficha:active {
+  transform: translateX(2px) scale(0.995);
+}
+.ficha[data-selecionada] {
+  box-shadow: -4px 0 0 var(--fita);
+}
 
 .ficha[data-fora] {
   background: var(--folha-escura);
   color: var(--texto);
 }
-.ficha[data-fora]::after { background: linear-gradient(225deg, var(--mesa) 50%, #454543 50%); }
+.ficha[data-fora]::after {
+  background: linear-gradient(225deg, var(--mesa) 50%, #454543 50%);
+}
 .ficha[data-fora] .meta,
 .ficha[data-fora] .motivo,
-.ficha[data-fora] .legenda { color: var(--grafite); }
+.ficha[data-fora] .legenda {
+  color: var(--grafite);
+}
 
 .posicao {
   font-size: 22px;
   font-weight: 600;
 }
 
-.identidade { display: grid; gap: 2px; min-width: 0; }
-.tipo { font-weight: 700; font-size: 16px; }
-.meta, .motivo { font-size: 13px; color: var(--grafite-papel); }
-.meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.identidade {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.tipo {
+  font-weight: 700;
+  font-size: 16px;
+}
+.meta,
+.motivo {
+  font-size: 13px;
+  color: var(--grafite-papel);
+}
+.meta {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
-.prazo { font-size: 13px; white-space: nowrap; }
+.prazo {
+  font-size: 13px;
+  white-space: nowrap;
+}
 .prazo[data-atrasado] {
   font-weight: 600;
   padding: 2px 8px;
@@ -146,14 +201,30 @@
   color: var(--fita);
   justify-self: start;
 }
-.ficha[data-fora] .prazo[data-atrasado] { background: var(--mesa); }
+.ficha[data-fora] .prazo[data-atrasado] {
+  background: var(--mesa);
+}
 
-.valores { display: grid; text-align: right; }
-.risco { font-weight: 700; font-size: 16px; }
-.legenda { font-size: 12px; color: var(--grafite-papel); }
+.valores {
+  display: grid;
+  text-align: right;
+}
+.risco {
+  font-weight: 700;
+  font-size: 16px;
+}
+.legenda {
+  font-size: 12px;
+  color: var(--grafite-papel);
+}
 
-.movimento { text-align: right; font-size: 14px; }
-.movimento[data-sentido='subiu'] { font-weight: 600; }
+.movimento {
+  text-align: right;
+  font-size: 14px;
+}
+.movimento[data-sentido='subiu'] {
+  font-weight: 600;
+}
 
 .divisoria {
   display: flex;
@@ -184,7 +255,12 @@
   border-radius: var(--raio);
   color: var(--grafite);
 }
-.vazioTitulo { color: var(--texto); font-weight: 600; font-size: 18px; margin: 0 0 4px; }
+.vazioTitulo {
+  color: var(--texto);
+  font-weight: 600;
+  font-size: 18px;
+  margin: 0 0 4px;
+}
 
 .botao {
   margin-top: 16px;
@@ -208,13 +284,35 @@
     gap: 6px 14px;
     padding: 14px 16px;
   }
-  .posicao { grid-area: pos; align-self: start; font-size: 18px; }
-  .identidade { grid-area: id; }
-  .motivo { display: none; }
-  .prazo { grid-area: prazo; align-self: end; }
-  .valores { grid-area: valores; }
-  .valores .legenda:last-child { display: none; }
-  .movimento { grid-area: mov; align-self: start; }
-  .amostra { margin-left: 0; }
-  .ficha:hover { transform: none; }
+  .posicao {
+    grid-area: pos;
+    align-self: start;
+    font-size: 18px;
+  }
+  .identidade {
+    grid-area: id;
+  }
+  .motivo {
+    display: none;
+  }
+  .prazo {
+    grid-area: prazo;
+    align-self: end;
+  }
+  .valores {
+    grid-area: valores;
+  }
+  .valores .legenda:last-child {
+    display: none;
+  }
+  .movimento {
+    grid-area: mov;
+    align-self: start;
+  }
+  .amostra {
+    margin-left: 0;
+  }
+  .ficha:hover {
+    transform: none;
+  }
 }

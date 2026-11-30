@@ -99,13 +99,29 @@ export interface PedidoInvestigacao {
 export type Acao = 'reimprimir' | 'reenviar' | 'acionar_transportadora' | 'contatar_cliente' | 'reembolsar'
 
 /** Resultado da investigação ou fatos disponíveis em caso de falha. */
-export type Investigacao = ContextoResposta & (
-  | {
-      status: 'completed'
-      oQueAconteceu: string
-      evidencias: { id: string; fatoId: string; texto: string; fonte: string; natureza: Fato['natureza']; carimbo: 'CONFIRMADO' | 'A_CONFIRMAR' | 'PADRAO'; marcoId?: string }[]
-      faltaConfirmar: string[]
-      proximoPasso: { acaoId: Acao; justificativa: string; custo: number | null; requerRevisaoHumana: true; mensagemSugerida?: string; acompanhamentoPadrao?: string }
-    }
-  | { status: 'degraded'; motivo: string; fatos: Fato[] }
-)
+export type Investigacao = ContextoResposta &
+  (
+    | {
+        status: 'completed'
+        oQueAconteceu: string
+        evidencias: {
+          id: string
+          fatoId: string
+          texto: string
+          fonte: string
+          natureza: Fato['natureza']
+          carimbo: 'CONFIRMADO' | 'A_CONFIRMAR' | 'PADRAO'
+          marcoId?: string
+        }[]
+        faltaConfirmar: string[]
+        proximoPasso: {
+          acaoId: Acao
+          justificativa: string
+          custo: number | null
+          requerRevisaoHumana: true
+          mensagemSugerida?: string
+          acompanhamentoPadrao?: string
+        }
+      }
+    | { status: 'degraded'; motivo: string; fatos: Fato[] }
+  )

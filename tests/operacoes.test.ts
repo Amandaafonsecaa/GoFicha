@@ -13,14 +13,16 @@ import { calcularPrazo, calcularRisco, probabilidadeCancelamento } from '../lib/
 import { criarSnapshot } from '../lib/operacoes/snapshot.ts'
 
 const config = { dataReferencia: '2026-01-20', feriados: ['2026-01-05'], simulado: true }
-const cabecalho = 'order_id,customer_id,marca,data_pedido,valor,sku,descricao_produto,qtd_itens,brinde_no_pedido,tipo_excecao,status,transportadora,uf,cidade,data_prometida,data_entrega,maquina,turno,cd,lote_produto,data_abertura_excecao'
+const cabecalho =
+  'order_id,customer_id,marca,data_pedido,valor,sku,descricao_produto,qtd_itens,brinde_no_pedido,tipo_excecao,status,transportadora,uf,cidade,data_prometida,data_entrega,maquina,turno,cd,lote_produto,data_abertura_excecao'
 function linha(id: string, status = 'aberta', tipo = 'extravio', entrega = '') {
   return `${id},CLIENTE,Marca Demo,2026-01-02,100.03,SKU,"Produto, edição ""A""",1,False,${tipo},${status},Entrega Demo,CE,Fortaleza,2026-01-07,${entrega},,manhã,CD-DEMO,L-DEMO,2026-01-08`
 }
 function csvs(linhas: string[], frete = '8.32') {
   return {
     pedidos: [cabecalho, ...linhas].join('\n'),
-    clientes: 'customer_id,n_pedidos,receita_acumulada,data_primeiro_pedido,n_contatos_atendimento\nCLIENTE,2,1600.00,2025-01-01,0',
+    clientes:
+      'customer_id,n_pedidos,receita_acumulada,data_primeiro_pedido,n_contatos_atendimento\nCLIENTE,2,1600.00,2025-01-01,0',
     transportadoras: `transportadora,uf_atendida,sla_contratado_dias_uteis,custo_medio_frete\nEntrega Demo,CE,2,${frete}`,
   }
 }
@@ -35,9 +37,18 @@ test('CSV aceita BOM, CRLF e conteúdo entre aspas; rejeita cabeçalhos e regist
 
 test('carga valida joins, duplicação de chave e campos tipados', () => {
   const entrada = csvs([linha('PED-1')])
-  assert.throws(() => criarSnapshot({ ...entrada, pedidos: entrada.pedidos.replace(',CLIENTE,', ',OUTRO,') }, config), /sem cliente/)
-  assert.throws(() => criarSnapshot({ ...entrada, clientes: entrada.clientes + '\n' + entrada.clientes.split('\n')[1] }, config), /duplicada/)
-  assert.throws(() => snapshotDe([linha('PED-1').replace('Entrega Demo,CE', 'Entrega Desconhecida,CE')]), /transportadora\/UF/)
+  assert.throws(
+    () => criarSnapshot({ ...entrada, pedidos: entrada.pedidos.replace(',CLIENTE,', ',OUTRO,') }, config),
+    /sem cliente/,
+  )
+  assert.throws(
+    () => criarSnapshot({ ...entrada, clientes: entrada.clientes + '\n' + entrada.clientes.split('\n')[1] }, config),
+    /duplicada/,
+  )
+  assert.throws(
+    () => snapshotDe([linha('PED-1').replace('Entrega Demo,CE', 'Entrega Desconhecida,CE')]),
+    /transportadora\/UF/,
+  )
   assert.throws(() => snapshotDe([linha('PED-1').replace('Entrega Demo,CE', 'Entrega Demo,SP')]), /transportadora\/UF/)
   assert.throws(() => snapshotDe([linha('PED-1').replace('2026-01-07', '2026-02-30')]), /Data inválida/)
   assert.throws(() => snapshotDe([linha('PED-1').replace('100.03', '-100.03')]), /monetário/)
@@ -45,7 +56,12 @@ test('carga valida joins, duplicação de chave e campos tipados', () => {
 })
 
 test('identidade e versão são estáveis com a reordenação; exceções distintas preservam seus marcos', () => {
-  const linhas = [linha('PED-1'), linha('PED-1', 'em_analise'), linha('PED-1', 'aberta', 'item_faltante'), linha('PED-2')]
+  const linhas = [
+    linha('PED-1'),
+    linha('PED-1', 'em_analise'),
+    linha('PED-1', 'aberta', 'item_faltante'),
+    linha('PED-2'),
+  ]
   const snapshot = snapshotDe(linhas)
   assert.deepEqual(snapshot, snapshotDe(linhas.reverse()))
   const pedido = snapshot.pedidos[0]
@@ -75,7 +91,10 @@ test('calendário exclui feriado e fim de semana e conta a data final útil', ()
   assert.equal(diasUteisEntre('2026-06-05', '2026-06-09', feriados), 1)
   const snapshot = snapshotDe([linha('PED-1')])
   assert.deepEqual(calcularPrazo(snapshot.pedidos[0], snapshot), {
-    separacao: '2026-01-07', calculado: '2026-01-09', atraso: 9, divergente: true,
+    separacao: '2026-01-07',
+    calculado: '2026-01-09',
+    atraso: 9,
+    divergente: true,
   })
 })
 
@@ -142,9 +161,12 @@ test('importação inválida preserva o último snapshot publicado localmente', 
       writeFile(join(pasta, 'transportadoras.csv'), entrada.transportadoras),
     ])
     const script = fileURLToPath(new URL('../scripts/importar.ts', import.meta.url))
-    const importar = (referencia = config.dataReferencia, feriados = config.feriados.join(',')) => spawnSync(process.execPath, [
-      '--disable-warning=MODULE_TYPELESS_PACKAGE_JSON', script, pasta, referencia, feriados,
-    ], { cwd: pasta, encoding: 'utf8' })
+    const importar = (referencia = config.dataReferencia, feriados = config.feriados.join(',')) =>
+      spawnSync(
+        process.execPath,
+        ['--disable-warning=MODULE_TYPELESS_PACKAGE_JSON', script, pasta, referencia, feriados],
+        { cwd: pasta, encoding: 'utf8' },
+      )
     const primeira = importar()
     assert.equal(primeira.status, 0, primeira.stderr)
     assert.match(primeira.stdout, /Calendário personalizado.*2026-01-05/)
@@ -174,9 +196,8 @@ test('um caso de maior risco ultrapassa o corte da chegada na prioridade', async
   linhas[120] = linhas[120].replace('100.03', '200.03')
   const snapshot = snapshotDe(linhas)
   const carregar = async () => snapshot
-  const fila = async (ordem: string) => (await responderFila(
-    new Request(`http://local/api/fila?ordem=${ordem}`), carregar,
-  )).json()
+  const fila = async (ordem: string) =>
+    (await responderFila(new Request(`http://local/api/fila?ordem=${ordem}`), carregar)).json()
   const chegada = await fila('chegada')
   const prioridade = await fila('prioridade')
   assert.equal(prioridade.riscoCobertoPrioridade - prioridade.riscoCobertoChegada, 55)
@@ -188,7 +209,8 @@ test('um caso de maior risco ultrapassa o corte da chegada na prioridade', async
 
   for (const ordem of ['prioridade', 'chegada']) {
     const resposta = await responderFila(
-      new Request(`http://local/api/fila?ordem=${ordem}&busca=PED-120&limite=1`), carregar,
+      new Request(`http://local/api/fila?ordem=${ordem}&busca=PED-120&limite=1`),
+      carregar,
     )
     const recorte = await resposta.json()
     assert.equal(recorte.totalGlobal, 121)
@@ -197,7 +219,13 @@ test('um caso de maior risco ultrapassa o corte da chegada na prioridade', async
     assert.equal(recorte.riscoCobertoChegada, prioridade.riscoCobertoChegada)
     const [ficha] = recorte.fichas
     const detalhe = await (await responderDossie(ficha.id, carregar)).json()
-    for (const campo of ['posicaoPrioridade', 'posicaoChegada', 'movimento', 'dentroCapacidadePrioridade', 'dentroCapacidadeChegada']) {
+    for (const campo of [
+      'posicaoPrioridade',
+      'posicaoChegada',
+      'movimento',
+      'dentroCapacidadePrioridade',
+      'dentroCapacidadeChegada',
+    ]) {
       assert.equal(ficha[campo], detalhe[campo])
     }
     assert.equal(ficha.movimento, 120)
@@ -228,13 +256,9 @@ test('capacidade configurada vale para o ranking, o dossiê e as duas coberturas
     else process.env.GOFICHA_CAPACIDADE_DIA = anterior
   })
   delete process.env.GOFICHA_CAPACIDADE_DIA
-  const snapshot = snapshotDe([
-    linha('PED-1'),
-    linha('PED-2').replace('100.03', '200.03'),
-  ])
-  const fila = async (ordem: string) => (await responderFila(
-    new Request(`http://local/api/fila?ordem=${ordem}`), async () => snapshot,
-  )).json()
+  const snapshot = snapshotDe([linha('PED-1'), linha('PED-2').replace('100.03', '200.03')])
+  const fila = async (ordem: string) =>
+    (await responderFila(new Request(`http://local/api/fila?ordem=${ordem}`), async () => snapshot)).json()
   const padrao = await fila('prioridade')
   assert.equal(padrao.capacidadeDia, 120)
   assert.ok(padrao.fichas.every((item: { dentroCapacidade: boolean }) => item.dentroCapacidade))
@@ -244,8 +268,14 @@ test('capacidade configurada vale para o ranking, o dossiê e as duas coberturas
   const chegada = await fila('chegada')
   assert.equal(prioridade.capacidadeDia, 1)
   assert.equal(chegada.capacidadeDia, 1)
-  assert.deepEqual(prioridade.fichas.map((item: { dentroCapacidade: boolean }) => item.dentroCapacidade), [true, false])
-  assert.deepEqual(chegada.fichas.map((item: { dentroCapacidade: boolean }) => item.dentroCapacidade), [true, false])
+  assert.deepEqual(
+    prioridade.fichas.map((item: { dentroCapacidade: boolean }) => item.dentroCapacidade),
+    [true, false],
+  )
+  assert.deepEqual(
+    chegada.fichas.map((item: { dentroCapacidade: boolean }) => item.dentroCapacidade),
+    [true, false],
+  )
   assert.equal(prioridade.riscoCobertoPrioridade, prioridade.fichas[0].riscoEstimado)
   assert.equal(prioridade.riscoCobertoChegada, chegada.fichas[0].riscoEstimado)
   const detalhe = consultarDossie(snapshot, prioridade.fichas[0].id)!

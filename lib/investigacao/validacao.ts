@@ -3,7 +3,9 @@ import { rotularFato, type Contexto } from './contexto.ts'
 import { resolverMensagem } from './rascunho.ts'
 
 export function objeto(valor: unknown): Record<string, unknown> | null {
-  return typeof valor === 'object' && valor !== null && !Array.isArray(valor) ? valor as Record<string, unknown> : null
+  return typeof valor === 'object' && valor !== null && !Array.isArray(valor)
+    ? (valor as Record<string, unknown>)
+    : null
 }
 
 function referencias<T extends { id: string }>(ids: unknown, origem: T[], max: number, min = 1): T[] | null {
@@ -12,7 +14,10 @@ function referencias<T extends { id: string }>(ids: unknown, origem: T[], max: n
   return itens.every(item => item !== undefined) ? itens : null
 }
 
-type Analise = Pick<Extract<Investigacao, { status: 'completed' }>, 'oQueAconteceu' | 'evidencias' | 'faltaConfirmar' | 'proximoPasso'>
+type Analise = Pick<
+  Extract<Investigacao, { status: 'completed' }>,
+  'oQueAconteceu' | 'evidencias' | 'faltaConfirmar' | 'proximoPasso'
+>
 
 const previsoes = new Set(['regra.separacao', 'regra.prazoSla', 'regra.risco', 'regra.cancelamento'])
 
@@ -21,22 +26,46 @@ function carimbo(fato: Fato) {
   return previsoes.has(fato.fonte) ? 'A_CONFIRMAR' : 'CONFIRMADO'
 }
 
-const camposAnalise = new Set(['casoId', 'snapshotId', 'evidencias', 'resumo', 'pendencias', 'acaoId', 'justificativa', 'rascunho'])
+const camposAnalise = new Set([
+  'casoId',
+  'snapshotId',
+  'evidencias',
+  'resumo',
+  'pendencias',
+  'acaoId',
+  'justificativa',
+  'rascunho',
+])
 
 export function validarAnalise(
-  valor: unknown, contexto: Contexto, marcos: readonly { id: string }[], pedidoId: string,
+  valor: unknown,
+  contexto: Contexto,
+  marcos: readonly { id: string }[],
+  pedidoId: string,
 ): Analise | null {
   const resposta = objeto(valor)
-  if (!resposta || Object.keys(resposta).some(campo => !camposAnalise.has(campo)) ||
-      resposta.casoId !== contexto.casoId || resposta.snapshotId !== contexto.snapshotId) return null
+  if (
+    !resposta ||
+    Object.keys(resposta).some(campo => !camposAnalise.has(campo)) ||
+    resposta.casoId !== contexto.casoId ||
+    resposta.snapshotId !== contexto.snapshotId
+  )
+    return null
 
   const evidencias = referencias(resposta.evidencias, contexto.fatos, 6)
   const resumo = evidencias && referencias(resposta.resumo, evidencias, 3)
   const pendencias = referencias(resposta.pendencias, contexto.pendencias, 4, 0)
   const acao = contexto.acoes.find(acao => acao.acaoId === resposta.acaoId)
   const motivo = evidencias?.find(fato => fato.id === resposta.justificativa && carimbo(fato) !== 'PADRAO')
-  if (!evidencias || !resumo || !pendencias || !acao || !motivo ||
-      evidencias.some(fato => fato.marcoId && !marcos.some(marco => marco.id === fato.marcoId))) return null
+  if (
+    !evidencias ||
+    !resumo ||
+    !pendencias ||
+    !acao ||
+    !motivo ||
+    evidencias.some(fato => fato.marcoId && !marcos.some(marco => marco.id === fato.marcoId))
+  )
+    return null
 
   const mensagemSugerida = resolverMensagem(acao.acaoId, resposta.rascunho, pedidoId, contexto.comunicacao)
   return {
@@ -58,7 +87,9 @@ export function validarAnalise(
       requerRevisaoHumana: true,
       ...(mensagemSugerida ? { mensagemSugerida } : {}),
       ...(evidencias.some(fato => carimbo(fato) === 'PADRAO')
-        ? { acompanhamentoPadrao: 'Revisar os casos do grupo e verificar a etapa em comum antes de atribuir uma causa.' }
+        ? {
+            acompanhamentoPadrao: 'Revisar os casos do grupo e verificar a etapa em comum antes de atribuir uma causa.',
+          }
         : {}),
     },
   }

@@ -44,9 +44,7 @@ export function consultarDossie(snapshot: Snapshot, id: string): Dossie | null {
   if (pedido.maquina) fato('maquina', 'pedidos_excecao.maquina', pedido.maquina, 'registrado')
 
   for (const padrao of padroesDoPedido(snapshot, pedido, caso.tipo)) {
-    fato(`padrao-${padrao.dimensao}`, `padroes.${padrao.dimensao}`,
-      descreverPadrao(padrao, caso.tipo),
-      'calculado')
+    fato(`padrao-${padrao.dimensao}`, `padroes.${padrao.dimensao}`, descreverPadrao(padrao, caso.tipo), 'calculado')
   }
 
   const lacunas = ['Eventos de rastreio indisponíveis', 'Data da última ação indisponível']
@@ -56,13 +54,25 @@ export function consultarDossie(snapshot: Snapshot, id: string): Dossie | null {
   if (custoAcaoAusente) lacunas.push('Frete médio indisponível para estimar custo da ação')
 
   return {
-    ...ficha, ...exibirCaso(caso),
-    snapshotId: snapshot.snapshotId, dataReferencia: snapshot.dataReferencia, simulado: snapshot.simulado,
-    produto: pedido.produto, sku: pedido.sku, maquina: pedido.maquina, turno: pedido.turno, cd: pedido.cd,
-    lote: pedido.lote, cliente: {
-      numeroPedidos: pedido.cliente.numeroPedidos, receitaAcumulada: pedido.cliente.receitaCentavos / 100,
+    ...ficha,
+    ...exibirCaso(caso),
+    snapshotId: snapshot.snapshotId,
+    dataReferencia: snapshot.dataReferencia,
+    simulado: snapshot.simulado,
+    produto: pedido.produto,
+    sku: pedido.sku,
+    maquina: pedido.maquina,
+    turno: pedido.turno,
+    cd: pedido.cd,
+    lote: pedido.lote,
+    cliente: {
+      numeroPedidos: pedido.cliente.numeroPedidos,
+      receitaAcumulada: pedido.cliente.receitaCentavos / 100,
     },
     prazo: { prometido: pedido.prometido, calculado: prazo.calculado, divergente: prazo.divergente },
-    marcos, fatos, lacunas, notaDeCusto: nota,
+    marcos,
+    fatos,
+    lacunas,
+    notaDeCusto: nota,
   }
 }

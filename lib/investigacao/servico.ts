@@ -50,7 +50,14 @@ export function criarInvestigador(provedor: Provedor = chamarGroq, timeoutMs = 9
   return async (dossie: Dossie): Promise<Investigacao> => {
     const { snapshotId, dataReferencia, simulado, fatos } = dossie
     if (!simulado || (provedor === chamarGroq && !process.env.GROQ_API_KEY?.trim())) {
-      return { snapshotId, dataReferencia, simulado, fatos, status: 'degraded', motivo: simulado ? 'INDISPONIVEL' : 'DADOS_PRIVADOS' }
+      return {
+        snapshotId,
+        dataReferencia,
+        simulado,
+        fatos,
+        status: 'degraded',
+        motivo: simulado ? 'INDISPONIVEL' : 'DADOS_PRIVADOS',
+      }
     }
     const chave = JSON.stringify([snapshotId, dossie.id, process.env.GROQ_MODEL ?? null])
     const pendente = pendentes.get(chave)
@@ -64,16 +71,18 @@ export function criarInvestigador(provedor: Provedor = chamarGroq, timeoutMs = 9
       throw new LimiteInvestigacao(Math.ceil((chamadas[0] + JANELA_MS - agora) / 1000))
     }
     chamadas.push(agora)
-    const trabalho = executar(dossie).then(resposta => {
-      if (resposta.status === 'completed') {
-        if (cache.size >= LIMITE_CACHE) {
-          const maisAntiga = cache.keys().next()
-          if (!maisAntiga.done) cache.delete(maisAntiga.value)
+    const trabalho = executar(dossie)
+      .then(resposta => {
+        if (resposta.status === 'completed') {
+          if (cache.size >= LIMITE_CACHE) {
+            const maisAntiga = cache.keys().next()
+            if (!maisAntiga.done) cache.delete(maisAntiga.value)
+          }
+          cache.set(chave, { resposta, expiraEm: Date.now() + CACHE_MS })
         }
-        cache.set(chave, { resposta, expiraEm: Date.now() + CACHE_MS })
-      }
-      return resposta
-    }).finally(() => pendentes.delete(chave))
+        return resposta
+      })
+      .finally(() => pendentes.delete(chave))
     pendentes.set(chave, trabalho)
     return trabalho
   }

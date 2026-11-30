@@ -3,7 +3,12 @@
 import { useCallback, useMemo, useRef } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import {
-  CAPACIDADE_DIA, DATA_REFERENCIA, formatarData, formatarMoeda, pedidosFicticios, rotulosTipo,
+  CAPACIDADE_DIA,
+  DATA_REFERENCIA,
+  formatarData,
+  formatarMoeda,
+  pedidosFicticios,
+  rotulosTipo,
   type PedidoFicticio,
 } from '../../lib/front/ficticio.ts'
 import { PreviaPedido } from './PreviaPedido.tsx'
@@ -31,15 +36,18 @@ export function Fila() {
   const entramHoje = visiveis.filter(p => p.dentroCapacidade).length
   const selecionado = pedidosFicticios.find(p => p.id === casoAberto) ?? null
 
-  const atualizar = useCallback((mudancas: Record<string, string | null>, modo: 'push' | 'replace') => {
-    const novo = new URLSearchParams(params.toString())
-    for (const [chave, valor] of Object.entries(mudancas)) {
-      if (valor) novo.set(chave, valor)
-      else novo.delete(chave)
-    }
-    const url = novo.size ? `${caminho}?${novo}` : caminho
-    router[modo](url, { scroll: false })
-  }, [params, caminho, router])
+  const atualizar = useCallback(
+    (mudancas: Record<string, string | null>, modo: 'push' | 'replace') => {
+      const novo = new URLSearchParams(params.toString())
+      for (const [chave, valor] of Object.entries(mudancas)) {
+        if (valor) novo.set(chave, valor)
+        else novo.delete(chave)
+      }
+      const url = novo.size ? `${caminho}?${novo}` : caminho
+      router[modo](url, { scroll: false })
+    },
+    [params, caminho, router],
+  )
 
   function abrir(id: string) {
     abriuNaFila.current = true
@@ -76,13 +84,17 @@ export function Fila() {
         <dl className={estilos.resumo}>
           <div>
             <dt>Entram hoje</dt>
-            <dd><span className={estilos.numero}>{entramHoje}</span> de {visiveis.length} nesta lista</dd>
+            <dd>
+              <span className={estilos.numero}>{entramHoje}</span> de {visiveis.length} nesta lista
+            </dd>
           </div>
         </dl>
       </header>
 
       <div className={estilos.ferramentas} role="search">
-        <label htmlFor="busca" className="sr-only">Buscar pelo número do pedido</label>
+        <label htmlFor="busca" className="sr-only">
+          Buscar pelo número do pedido
+        </label>
         <input
           id="busca"
           type="search"
@@ -109,7 +121,11 @@ export function Fila() {
         <div className={estilos.vazio}>
           <p className={estilos.vazioTitulo}>Nenhum pedido com esse número.</p>
           <p>Confira o número ou limpe a busca para ver a fila inteira.</p>
-          <button type="button" className={estilos.botao} onClick={() => atualizar({ busca: null, lote: null }, 'replace')}>
+          <button
+            type="button"
+            className={estilos.botao}
+            onClick={() => atualizar({ busca: null, lote: null }, 'replace')}
+          >
             Limpar busca
           </button>
         </div>
@@ -118,7 +134,11 @@ export function Fila() {
           {visiveis.map((p, i) => (
             <li key={p.id} className={estilos.itemLista}>
               {i === indiceCorte && (
-                <div className={estilos.divisoria} role="separator" aria-label={`Limite de hoje: ${CAPACIDADE_DIA} tratativas. Os pedidos abaixo ficam para os próximos dias.`}>
+                <div
+                  className={estilos.divisoria}
+                  role="separator"
+                  aria-label={`Limite de hoje: ${CAPACIDADE_DIA} tratativas. Os pedidos abaixo ficam para os próximos dias.`}
+                >
                   <span className="mono">HOJE:: ATÉ AQUI · {CAPACIDADE_DIA}</span>
                 </div>
               )}
@@ -142,9 +162,7 @@ export function Fila() {
                   <span className={estilos.motivo}>{p.motivoPrioridade}</span>
                 </span>
                 <span className={estilos.prazo} data-atrasado={p.situacaoPrazo === 'atrasado' || undefined}>
-                  {p.situacaoPrazo === 'atrasado'
-                    ? `${p.diasUteisAtraso} dias úteis de atraso`
-                    : 'Dentro do prazo'}
+                  {p.situacaoPrazo === 'atrasado' ? `${p.diasUteisAtraso} dias úteis de atraso` : 'Dentro do prazo'}
                 </span>
                 <span className={estilos.valores}>
                   <span className={estilos.risco}>{formatarMoeda(p.riscoEstimado)}</span>
@@ -154,11 +172,14 @@ export function Fila() {
                 <span
                   className={`${estilos.movimento} mono`}
                   data-sentido={p.movimento > 0 ? 'subiu' : p.movimento < 0 ? 'desceu' : undefined}
-                  aria-label={p.movimento > 0
-                    ? `Subiu ${p.movimento} posições em relação à chegada`
-                    : `Desceu ${-p.movimento} posições em relação à chegada`}
+                  aria-label={
+                    p.movimento > 0
+                      ? `Subiu ${p.movimento} posições em relação à chegada`
+                      : `Desceu ${-p.movimento} posições em relação à chegada`
+                  }
                 >
-                  {p.movimento > 0 ? '↑' : '↓'}{Math.abs(p.movimento)}
+                  {p.movimento > 0 ? '↑' : '↓'}
+                  {Math.abs(p.movimento)}
                 </span>
               </button>
             </li>

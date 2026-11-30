@@ -47,8 +47,11 @@ export function lerCsv(texto: string, obrigatorios: readonly string[]) {
   if (estado === 'aspas') throw new Error('Campo CSV com aspas abertas')
   finalizarLinha()
   const cabecalho = linhas.shift()
-  if (!cabecalho || new Set(cabecalho).size !== cabecalho.length ||
-      !obrigatorios.every(coluna => cabecalho.includes(coluna))) {
+  if (
+    !cabecalho ||
+    new Set(cabecalho).size !== cabecalho.length ||
+    !obrigatorios.every(coluna => cabecalho.includes(coluna))
+  ) {
     throw new Error('Cabeçalho CSV inválido')
   }
   return linhas.map((valores, i) => {

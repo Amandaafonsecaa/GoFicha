@@ -8,14 +8,22 @@ import type { Snapshot } from '../lib/operacoes/snapshot.ts'
 function fixture(alvoA: number, totalAlvo: number, baseA: number, totalBase: number): Snapshot {
   const demo = snapshotDemo()
   const modelo = demo.pedidos[0]
-  return { ...demo, pedidos: [
-    ...Array.from({ length: totalAlvo }, (_, i) => pedido(i, i < alvoA, 'item_faltante')),
-    ...Array.from({ length: totalBase }, (_, i) => pedido(totalAlvo + i, i < baseA, 'extravio')),
-  ] }
+  return {
+    ...demo,
+    pedidos: [
+      ...Array.from({ length: totalAlvo }, (_, i) => pedido(i, i < alvoA, 'item_faltante')),
+      ...Array.from({ length: totalBase }, (_, i) => pedido(totalAlvo + i, i < baseA, 'extravio')),
+    ],
+  }
 
   function pedido(i: number, emA: boolean, tipo: string) {
-    return { ...modelo, id: `FICTICIO-${i}`, cd: emA ? 'CD-A' : 'CD-B', turno: 'manhã',
-      casos: [{ ...modelo.casos[0], id: `caso-${i}`, tipo }] }
+    return {
+      ...modelo,
+      id: `FICTICIO-${i}`,
+      cd: emA ? 'CD-A' : 'CD-B',
+      turno: 'manhã',
+      casos: [{ ...modelo.casos[0], id: `caso-${i}`, tipo }],
+    }
   }
 }
 
@@ -28,8 +36,14 @@ test('diferença em pontos percentuais sinaliza concentração mesmo abaixo da r
   assert.ok(riscoEstimadoTotal > 0)
   assert.deepEqual(filtroFila, { cd: 'CD-A', tipo: 'item_faltante' })
   assert.deepEqual(sinal, {
-    valor: 'CD-A', contagem: 30, participacao: 0.75, participacaoBase: 0.5,
-    esperado: 20, razao: 1.5, diferencaPp: 25, concentracao: true,
+    valor: 'CD-A',
+    contagem: 30,
+    participacao: 0.75,
+    participacaoBase: 0.5,
+    esperado: 20,
+    razao: 1.5,
+    diferencaPp: 25,
+    concentracao: true,
   })
   assert.equal(grupos[1].concentracao, false)
   assert.equal(consultar(fixture(28, 40, 20, 40)).grupos[0].concentracao, true)
@@ -65,8 +79,14 @@ test('CD e turno com todos os tipos é descritivo e com tipo usa a heurística',
   assert.ok(riscoEstimadoTotal > 0)
   assert.deepEqual(filtroFila, { cd_turno: 'CD-A · manhã' })
   assert.deepEqual(grupo, {
-    valor: 'CD-A · manhã', contagem: 50, participacao: 0.625, participacaoBase: null,
-    esperado: null, razao: null, diferencaPp: null, concentracao: null,
+    valor: 'CD-A · manhã',
+    contagem: 50,
+    participacao: 0.625,
+    participacaoBase: null,
+    esperado: null,
+    razao: null,
+    diferencaPp: null,
+    concentracao: null,
   })
   assert.equal(consultar(dados, 'item_faltante', 'cd_turno').grupos[0].concentracao, true)
 })
@@ -81,14 +101,22 @@ test('dossiê de item faltante inclui brinde e só um recorte de separação, me
     pedido.brinde = grupoA
   }
   assert.equal(consultar(dados, 'item_faltante', 'maquina').grupos[0].concentracao, true)
-  const fatos = consultarDossie(dados, dados.pedidos[0].casos[0].id)!.fatos
-    .filter(fato => fato.fonte.startsWith('padroes.'))
-  assert.deepEqual(fatos.map(fato => fato.fonte), ['padroes.brinde', 'padroes.cd_turno'])
+  const fatos = consultarDossie(dados, dados.pedidos[0].casos[0].id)!.fatos.filter(fato =>
+    fato.fonte.startsWith('padroes.'),
+  )
+  assert.deepEqual(
+    fatos.map(fato => fato.fonte),
+    ['padroes.brinde', 'padroes.cd_turno'],
+  )
   assert.match(String(fatos[0].valor), /30\/40 \(75%\).*20\/40 \(50%\).*\+25 p\.p\., com razão de 1,5×/)
   for (const pedido of dados.pedidos.slice(0, 40)) pedido.casos[0].tipo = 'falha_personalizacao'
-  const personalizacao = consultarDossie(dados, dados.pedidos[0].casos[0].id)!.fatos
-    .filter(fato => fato.fonte.startsWith('padroes.'))
-  assert.deepEqual(personalizacao.map(fato => fato.fonte), ['padroes.maquina'])
+  const personalizacao = consultarDossie(dados, dados.pedidos[0].casos[0].id)!.fatos.filter(fato =>
+    fato.fonte.startsWith('padroes.'),
+  )
+  assert.deepEqual(
+    personalizacao.map(fato => fato.fonte),
+    ['padroes.maquina'],
+  )
 })
 
 test('com sinal conjunto no recorte, só a combinação sinalizada do pedido chega ao dossiê', async () => {
@@ -98,14 +126,17 @@ test('com sinal conjunto no recorte, só a combinação sinalizada do pedido che
     const alvo = i < 100
     const n = i % 100
     pedido.cd = n < (alvo ? 85 : 40) ? 'CD2' : 'CD1'
-    pedido.turno = n < (alvo ? 65 : 10) || (n >= (alvo ? 85 : 40) && n < (alvo ? 99 : 65))
-      ? 'noite' : 'tarde'
+    pedido.turno = n < (alvo ? 65 : 10) || (n >= (alvo ? 85 : 40) && n < (alvo ? 99 : 65)) ? 'noite' : 'tarde'
     pedido.brinde = alvo
   }
   assert.ok(consultar(dados, 'item_faltante', 'cd').grupos.some(g => g.valor === 'CD2' && g.concentracao))
   assert.ok(consultar(dados, 'item_faltante', 'turno').grupos.some(g => g.valor === 'noite' && g.concentracao))
-  assert.deepEqual(consultar(dados, 'item_faltante', 'cd_turno').grupos.filter(g => g.concentracao).map(g => g.valor),
-    ['CD2 · noite'])
+  assert.deepEqual(
+    consultar(dados, 'item_faltante', 'cd_turno')
+      .grupos.filter(g => g.concentracao)
+      .map(g => g.valor),
+    ['CD2 · noite'],
+  )
 
   for (const [indice, cd, turno, fontes] of [
     [0, 'CD2', 'noite', ['padroes.brinde', 'padroes.cd_turno']],
@@ -116,7 +147,10 @@ test('com sinal conjunto no recorte, só a combinação sinalizada do pedido che
     assert.equal(pedido.cd, cd)
     assert.equal(pedido.turno, turno)
     const fatos = consultarDossie(dados, pedido.casos[0].id)!.fatos
-    assert.deepEqual(fatos.filter(fato => fato.fonte.startsWith('padroes.')).map(fato => fato.fonte), fontes)
+    assert.deepEqual(
+      fatos.filter(fato => fato.fonte.startsWith('padroes.')).map(fato => fato.fonte),
+      fontes,
+    )
   }
 })
 
@@ -126,7 +160,10 @@ test('sem sinal em qualquer combinação, o dossiê mantém a reserva por CD', a
   for (const [i, pedido] of dados.pedidos.entries()) pedido.turno = i % 2 === 0 ? 'noite' : 'tarde'
   assert.ok(consultar(dados, 'item_faltante', 'cd_turno').grupos.every(g => !g.concentracao))
   const fatos = consultarDossie(dados, dados.pedidos[0].casos[0].id)!.fatos
-  assert.deepEqual(fatos.filter(fato => fato.fonte.startsWith('padroes.')).map(fato => fato.fonte), ['padroes.cd'])
+  assert.deepEqual(
+    fatos.filter(fato => fato.fonte.startsWith('padroes.')).map(fato => fato.fonte),
+    ['padroes.cd'],
+  )
 })
 
 test('Grupo conta dois casos do mesmo pedido e soma sua exposição uma única vez', () => {
@@ -153,9 +190,14 @@ test('Filtros do painel usam a abertura do caso e preservam o ranking global', (
   const globais = consultarFila(dados, lerConsulta(new URLSearchParams()))
   const global = globais.fichas.find(ficha => ficha.pedidoId === pedido.id)!
   for (const dimensao of ['brinde', 'lote', 'cd_turno']) {
-    const consulta = lerConsultaPadroes(new URLSearchParams({
-      dimensao, tipo: 'item_faltante', inicio: '2026-01-10', fim: '2026-01-10',
-    }))
+    const consulta = lerConsultaPadroes(
+      new URLSearchParams({
+        dimensao,
+        tipo: 'item_faltante',
+        inicio: '2026-01-10',
+        fim: '2026-01-10',
+      }),
+    )
     const grupo = consultarPadroes(dados, consulta).grupos[0]
     const recorte = consultarFila(dados, lerConsulta(new URLSearchParams(grupo.filtroFila)))
     assert.equal(recorte.totalElegivel, 1)

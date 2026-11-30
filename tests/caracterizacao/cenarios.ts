@@ -58,31 +58,57 @@ export const cenarios: { nome: string; executar: () => Promise<Response> }[] = [
   { nome: 'padroes-invalido', executar: () => padroes('?dimensao=xyz') },
   {
     nome: 'investigacao-completa',
-    executar: () => responderInvestigacao(investigacao({ snapshotId: snapshot.snapshotId }), casoDoPedido(0),
-      carregar, criarInvestigador(provedorFalso)),
+    executar: () =>
+      responderInvestigacao(
+        investigacao({ snapshotId: snapshot.snapshotId }),
+        casoDoPedido(0),
+        carregar,
+        criarInvestigador(provedorFalso),
+      ),
   },
   {
     nome: 'investigacao-desatualizada',
-    executar: () => responderInvestigacao(investigacao({ snapshotId: 'antigo' }), casoDoPedido(0),
-      carregar, criarInvestigador(provedorFalso)),
+    executar: () =>
+      responderInvestigacao(
+        investigacao({ snapshotId: 'antigo' }),
+        casoDoPedido(0),
+        carregar,
+        criarInvestigador(provedorFalso),
+      ),
   },
   {
     nome: 'investigacao-corpo-invalido',
-    executar: () => responderInvestigacao(investigacao({}), casoDoPedido(0), carregar, criarInvestigador(provedorFalso)),
+    executar: () =>
+      responderInvestigacao(investigacao({}), casoDoPedido(0), carregar, criarInvestigador(provedorFalso)),
   },
   {
     nome: 'investigacao-sem-snapshot',
-    executar: () => responderInvestigacao(investigacao({ snapshotId: snapshot.snapshotId }), casoDoPedido(0),
-      semSnapshot, criarInvestigador(provedorFalso)),
+    executar: () =>
+      responderInvestigacao(
+        investigacao({ snapshotId: snapshot.snapshotId }),
+        casoDoPedido(0),
+        semSnapshot,
+        criarInvestigador(provedorFalso),
+      ),
   },
   {
     nome: 'investigacao-limite',
     executar: async () => {
       const executar = criarInvestigador(provedorFalso)
       for (let i = 0; i < 12; i++) {
-        await responderInvestigacao(investigacao({ snapshotId: snapshot.snapshotId }), casoDoPedido(i), carregar, executar)
+        await responderInvestigacao(
+          investigacao({ snapshotId: snapshot.snapshotId }),
+          casoDoPedido(i),
+          carregar,
+          executar,
+        )
       }
-      return responderInvestigacao(investigacao({ snapshotId: snapshot.snapshotId }), casoDoPedido(12), carregar, executar)
+      return responderInvestigacao(
+        investigacao({ snapshotId: snapshot.snapshotId }),
+        casoDoPedido(12),
+        carregar,
+        executar,
+      )
     },
   },
 ]

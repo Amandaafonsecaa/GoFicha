@@ -27,15 +27,19 @@ export default function PaginaPadroes() {
             <h2 id="padrao-titulo" className={estilos.subtitulo}>
               {rotulosTipo[tipoExcecao]} por {dimensao.toLowerCase()}
             </h2>
-            <p className={estilos.contexto}>{totalCasos} casos de {rotulosTipo[tipoExcecao].toLowerCase()} na amostra</p>
+            <p className={estilos.contexto}>
+              {totalCasos} casos de {rotulosTipo[tipoExcecao].toLowerCase()} na amostra
+            </p>
           </div>
           {destaque && <span className={`${estilos.carimbo} mono`}>PADRÃO</span>}
         </div>
 
         {destaque && (
           <p className={estilos.achado}>
-            <strong>{dimensao} {destaque.valor}</strong> concentra {destaque.contagem} de {totalCasos} casos
-            ({formatarPercentual(destaque.contagem / totalCasos)}).
+            <strong>
+              {dimensao} {destaque.valor}
+            </strong>{' '}
+            concentra {destaque.contagem} de {totalCasos} casos ({formatarPercentual(destaque.contagem / totalCasos)}).
           </p>
         )}
 
@@ -54,8 +58,8 @@ export default function PaginaPadroes() {
         </ul>
 
         <p className={estilos.nota}>
-          Participação entre as exceções observadas, não taxa de falha: não sabemos quantos pedidos de cada lote
-          foram vendidos. Uma concentração indica onde olhar primeiro, não a causa.
+          Participação entre as exceções observadas, não taxa de falha: não sabemos quantos pedidos de cada lote foram
+          vendidos. Uma concentração indica onde olhar primeiro, não a causa.
         </p>
 
         {destaque && (
