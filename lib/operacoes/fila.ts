@@ -1,9 +1,10 @@
 import { createHash } from 'node:crypto'
 import type { FichaResumo, Fila } from '../contratos.ts'
-import { avaliarPedido, capacidadeDiaria } from './regras.ts'
-import { incluiData, validarPeriodo } from './calendario.ts'
-import { valorDimensao } from './padroes.ts'
-import { statusAtivos, tipos, type Caso, type Pedido, type Snapshot } from './snapshot.ts'
+import { incluiData, validarPeriodo } from '#back/dominio/calendario.ts'
+import { statusAtivos, tipos, TURNOS, UFS, type Caso, type Pedido, type Snapshot } from '#back/dominio/entidades.ts'
+import { valorDimensao } from '#back/dominio/padroes.ts'
+import { classificar as classificarDominio, type Ordem } from '#back/dominio/priorizacao.ts'
+import { capacidadeDiaria } from './regras.ts'
 
 const filtros = [
   'busca',
@@ -22,14 +23,13 @@ const filtros = [
   'fim',
 ] as const
 type Filtros = Partial<Record<(typeof filtros)[number], string>>
-type Ordem = 'prioridade' | 'chegada'
 
 const dominios: Partial<Record<keyof Filtros, readonly string[]>> = {
   tipo: tipos,
   brinde: ['com_brinde', 'sem_brinde'],
   status: [...statusAtivos, 'divergente'],
-  uf: 'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' '),
-  turno: ['manhã', 'tarde', 'noite'],
+  uf: UFS,
+  turno: TURNOS,
 }
 
 interface ConsultaFila {
@@ -95,57 +95,38 @@ export function exibirCaso(caso: Caso) {
 }
 
 export function classificar(snapshot: Snapshot, ordem: Ordem = 'prioridade') {
-  const capacidadeDia = capacidadeDiaria()
-  const entradas = snapshot.pedidos.map(pedido => ({ pedido, ...avaliarPedido(pedido, snapshot) }))
-
-  type Entrada = (typeof entradas)[number]
-  const desempate = (a: Entrada, b: Entrada) =>
-    a.pedido.casos[0].abertura.localeCompare(b.pedido.casos[0].abertura) || a.pedido.id.localeCompare(b.pedido.id)
-  const chegada = [...entradas].sort(desempate)
-  const prioridade = [...entradas].sort(
-    (a, b) => b.riscoCentavos - a.riscoCentavos || b.prazo.atraso - a.prazo.atraso || desempate(a, b),
-  )
-  const posicoes = (lista: Entrada[]) => new Map(lista.map((item, i) => [item.pedido.id, i + 1]))
-  const posicoesChegada = posicoes(chegada)
-  const posicoesPrioridade = posicoes(prioridade)
-  const cobertura = (lista: Entrada[]) =>
-    lista.slice(0, capacidadeDia).reduce((soma, item) => soma + item.riscoCentavos, 0) / 100
-
-  const itens = (ordem === 'prioridade' ? prioridade : chegada).map((item, i) => {
-    const { pedido, prazo, nota, custoAcaoAusente } = item
-    const posicaoChegada = posicoesChegada.get(pedido.id)!
-    const posicaoPrioridade = posicoesPrioridade.get(pedido.id)!
-    const motivos = nota.parcelas.filter(parcela => parcela.valor > 0).map(parcela => parcela.rotulo)
-    if (prazo.atraso) motivos.push(`${prazo.atraso} dias úteis de atraso`)
-    if (custoAcaoAusente) motivos.push('Custo de ação pendente de frete')
-    const ficha: FichaResumo = {
-      ...exibirCaso(pedido.casos[0]),
-      pedidoId: pedido.id,
-      marca: pedido.marca,
-      transportadora: pedido.transportadora,
-      uf: pedido.uf,
-      cidade: pedido.cidade,
-      valorPedido: pedido.valorCentavos / 100,
-      riscoEstimado: nota.totalEmRisco,
-      posicaoChegada,
-      posicaoPrioridade,
-      posicao: i + 1,
-      movimento: posicaoChegada - posicaoPrioridade,
-      dentroCapacidade: i < capacidadeDia,
-      dentroCapacidadePrioridade: posicaoPrioridade <= capacidadeDia,
-      dentroCapacidadeChegada: posicaoChegada <= capacidadeDia,
-      situacaoPrazo: prazo.atraso ? 'atrasado' : 'no_prazo',
-      diasUteisAtraso: prazo.atraso,
-      motivoPrioridade: motivos.join(' · ') || 'Sem parcela de risco aplicável',
-      casos: pedido.casos.map(resumoCaso),
-    }
-    return { ...item, ficha }
-  })
+  const { itens, capacidadeDia, ...cobertura } = classificarDominio(snapshot, capacidadeDiaria(), ordem)
   return {
-    itens,
+    itens: itens.map(item => {
+      const { pedido, prazo, nota, custoAcaoAusente, posicao, posicaoChegada, posicaoPrioridade } = item
+      const motivos = nota.parcelas.filter(parcela => parcela.valor > 0).map(parcela => parcela.rotulo)
+      if (prazo.atraso) motivos.push(`${prazo.atraso} dias úteis de atraso`)
+      if (custoAcaoAusente) motivos.push('Custo de ação pendente de frete')
+      const ficha: FichaResumo = {
+        ...exibirCaso(pedido.casos[0]),
+        pedidoId: pedido.id,
+        marca: pedido.marca,
+        transportadora: pedido.transportadora,
+        uf: pedido.uf,
+        cidade: pedido.cidade,
+        valorPedido: pedido.valorCentavos / 100,
+        riscoEstimado: nota.totalEmRisco,
+        posicaoChegada,
+        posicaoPrioridade,
+        posicao,
+        movimento: posicaoChegada - posicaoPrioridade,
+        dentroCapacidade: posicao <= capacidadeDia,
+        dentroCapacidadePrioridade: posicaoPrioridade <= capacidadeDia,
+        dentroCapacidadeChegada: posicaoChegada <= capacidadeDia,
+        situacaoPrazo: prazo.atraso ? 'atrasado' : 'no_prazo',
+        diasUteisAtraso: prazo.atraso,
+        motivoPrioridade: motivos.join(' · ') || 'Sem parcela de risco aplicável',
+        casos: pedido.casos.map(resumoCaso),
+      }
+      return { ...item, ficha }
+    }),
     capacidadeDia,
-    riscoCobertoPrioridade: cobertura(prioridade),
-    riscoCobertoChegada: cobertura(chegada),
+    ...cobertura,
   }
 }
 

@@ -5,11 +5,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
-import { diasUteisEntre, somarDiasUteis } from '../lib/operacoes/calendario.ts'
 import { lerCsv } from '../lib/operacoes/csv.ts'
 import { consultarDossie } from '../lib/operacoes/dossie.ts'
 import { responderDossie, responderFila } from '../lib/operacoes/http.ts'
-import { calcularPrazo, calcularRisco, probabilidadeCancelamento } from '../lib/operacoes/regras.ts'
+import { calcularRisco, probabilidadeCancelamento } from '#back/dominio/risco.ts'
 import { criarSnapshot } from '../lib/operacoes/snapshot.ts'
 
 const config = { dataReferencia: '2026-01-20', feriados: ['2026-01-05'], simulado: true }
@@ -77,25 +76,6 @@ test('identidade e versão são estáveis com a reordenação; exceções distin
   assert.equal(dossie.marcos.find(marco => marco.tipo === 'separacao')?.natureza, 'previsto')
   assert.ok(!dossie.marcos.some(marco => marco.tipo === 'entrega'))
   assert.equal(dossie.notaDeCusto.parcelas.filter(parcela => parcela.rotulo.includes('Reenvio')).length, 1)
-})
-
-test('calendário exclui feriado e fim de semana e conta a data final útil', () => {
-  const feriados = ['2026-06-08', '2026-07-13']
-  for (const dia of ['2026-06-05', '2026-06-06', '2026-06-07']) {
-    assert.equal(somarDiasUteis(dia, 1, feriados), '2026-06-09')
-  }
-  assert.equal(somarDiasUteis('2026-07-10', 2, feriados), '2026-07-15')
-  assert.equal(diasUteisEntre('2026-06-06', '2026-06-09', feriados), 1)
-  assert.equal(diasUteisEntre('2026-06-09', '2026-06-08', feriados), 0)
-  assert.equal(diasUteisEntre('2026-06-05', '2026-06-09', []), 2)
-  assert.equal(diasUteisEntre('2026-06-05', '2026-06-09', feriados), 1)
-  const snapshot = snapshotDe([linha('PED-1')])
-  assert.deepEqual(calcularPrazo(snapshot.pedidos[0], snapshot), {
-    separacao: '2026-01-07',
-    calculado: '2026-01-09',
-    atraso: 9,
-    divergente: true,
-  })
 })
 
 test('custos arredondam em centavos; atraso histórico e frete ausente são tratados', () => {

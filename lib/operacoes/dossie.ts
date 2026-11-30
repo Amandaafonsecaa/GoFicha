@@ -1,6 +1,7 @@
 import type { Dossie, Fato, Marco } from '../contratos.ts'
 import { classificar, exibirCaso } from './fila.ts'
-import { descreverPadrao, padroesDoPedido } from './padroes.ts'
+import { padroesDoPedido } from '#back/dominio/padroes.ts'
+import { descreverPadrao } from './padroes.ts'
 import type { Snapshot } from './snapshot.ts'
 
 export function consultarDossie(snapshot: Snapshot, id: string): Dossie | null {

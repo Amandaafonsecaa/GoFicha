@@ -1,3 +1,8 @@
+import type { Acao } from '#back/dominio/acoes.ts'
+import type { NotaDeCusto } from '#back/dominio/risco.ts'
+
+export type { Acao, NotaDeCusto }
+
 export interface FichaResumo {
   id: string
   pedidoId: string
@@ -63,19 +68,6 @@ export interface Fato {
   marcoId?: string
 }
 
-export interface NotaDeCusto {
-  parcelas: { rotulo: string; conta: string; valor: number }[]
-  totalEmRisco: number
-  /** Provisório. O custo da próxima ação será definido com a investigação. */
-  custoAcaoSugerida: null
-  cmv: number
-  custoReenvio: number | null
-  custoReembolso: number
-  custoContato: number
-  probabilidadeCancelamento: number
-  recompraExperimental: number | null
-}
-
 export interface Dossie extends ContextoResposta, FichaResumo {
   produto: string
   sku: string
@@ -95,8 +87,6 @@ export interface Dossie extends ContextoResposta, FichaResumo {
 export interface PedidoInvestigacao {
   snapshotId: string
 }
-
-export type Acao = 'reimprimir' | 'reenviar' | 'acionar_transportadora' | 'contatar_cliente' | 'reembolsar'
 
 /** Resultado da investigação ou fatos disponíveis em caso de falha. */
 export type Investigacao = ContextoResposta &

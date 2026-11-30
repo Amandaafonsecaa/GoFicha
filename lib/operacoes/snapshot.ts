@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto'
 import { lerCsv } from './csv.ts'
-import { dataValida } from './calendario.ts'
+import { dataValida } from '#back/dominio/calendario.ts'
+import { statusAtivos, tipos } from '#back/dominio/entidades.ts'
+import type { Pedido, Snapshot } from '#back/dominio/entidades.ts'
 
 const camposPedidos =
   'order_id customer_id marca data_pedido valor sku descricao_produto qtd_itens brinde_no_pedido tipo_excecao status transportadora uf cidade data_prometida data_entrega maquina turno cd lote_produto data_abertura_excecao'.split(
@@ -8,50 +10,8 @@ const camposPedidos =
   )
 const camposClientes = 'customer_id n_pedidos receita_acumulada data_primeiro_pedido n_contatos_atendimento'.split(' ')
 const camposSla = 'transportadora uf_atendida sla_contratado_dias_uteis custo_medio_frete'.split(' ')
-export const statusAtivos = ['aberta', 'aguardando_transportadora', 'em_analise', 'aguardando_cliente']
-export const tipos =
-  'atraso_entrega extravio rastreio_parado devolvido_transportadora avaria_transporte vazamento_produto item_faltante falha_personalizacao pagamento_pendente ruptura_pos_venda endereco_divergente'.split(
-    ' ',
-  )
-
-export interface Caso {
-  id: string
-  tipo: string
-  abertura: string
-  status: string[]
-}
-
-export interface Pedido {
-  id: string
-  cliente: { numeroPedidos: number; receitaCentavos: number }
-  marca: string
-  data: string
-  valorCentavos: number
-  sku: string
-  produto: string
-  transportadora: string
-  uf: string
-  cidade: string
-  prometido: string
-  entrega: string | null
-  brinde?: boolean
-  maquina: string | null
-  turno: string
-  cd: string
-  lote: string
-  sla: number
-  freteCentavos: number | null
-  identidadeOrigem: string[]
-  casos: Caso[]
-}
-
-export interface Snapshot {
-  snapshotId: string
-  dataReferencia: string
-  feriados: string[]
-  simulado: boolean
-  pedidos: Pedido[]
-}
+export type { Caso, Pedido, Snapshot } from '#back/dominio/entidades.ts'
+export { statusAtivos, tipos }
 
 type Linha = Record<string, string>
 

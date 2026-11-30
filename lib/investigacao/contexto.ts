@@ -1,4 +1,5 @@
-import type { Acao, Dossie, Fato } from '../contratos.ts'
+import { acoesAplicaveis } from '#back/dominio/acoes.ts'
+import type { Dossie, Fato } from '../contratos.ts'
 import { prepararComunicacao } from './rascunho.ts'
 
 const rotulos: Record<string, string> = {
@@ -32,43 +33,7 @@ export function rotularFato(fato: Fato) {
 
 export function montarContexto(dossie: Dossie) {
   const { notaDeCusto: nota, tipoExcecao, id, snapshotId } = dossie
-  const acoes: { acaoId: Acao; descricao: string; custo: number | null }[] = [
-    { acaoId: 'contatar_cliente', descricao: 'Avaliar contato para esclarecer a exceção', custo: nota.custoContato },
-    {
-      acaoId: 'reembolsar',
-      descricao: 'Avaliar elegibilidade a reembolso conforme a política',
-      custo: nota.custoReembolso,
-    },
-  ]
-  if (
-    ['atraso_entrega', 'rastreio_parado', 'extravio', 'devolvido_transportadora', 'avaria_transporte'].includes(
-      tipoExcecao,
-    )
-  ) {
-    acoes.push({
-      acaoId: 'acionar_transportadora',
-      descricao: 'Verificar o ocorrido com a transportadora',
-      custo: null,
-    })
-  }
-  if (tipoExcecao === 'falha_personalizacao') {
-    acoes.push({
-      acaoId: 'reimprimir',
-      descricao: 'Avaliar nova impressão após confirmar a falha',
-      custo: nota.custoReenvio,
-    })
-  }
-  if (
-    ['extravio', 'avaria_transporte', 'item_faltante', 'vazamento_produto', 'devolvido_transportadora'].includes(
-      tipoExcecao,
-    )
-  ) {
-    acoes.push({
-      acaoId: 'reenviar',
-      descricao: 'Avaliar reenvio após confirmar a necessidade',
-      custo: nota.custoReenvio,
-    })
-  }
+  const acoes = acoesAplicaveis(tipoExcecao, nota)
 
   const pendencias = dossie.lacunas.map((texto, indice) => ({ id: `pendencia-${indice}`, texto }))
   const comunicacao = prepararComunicacao(dossie).filter(opcao => acoes.some(acao => acao.acaoId === opcao.acaoId))
