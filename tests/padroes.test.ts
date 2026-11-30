@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { snapshotDemo } from '../lib/operacoes/demo.ts'
+import { snapshotFicticio as snapshotDemo } from '#back/infraestrutura/snapshot/snapshot-ficticio.ts'
 import { consultarFila, lerConsulta } from '../lib/operacoes/fila.ts'
 import { consultarPadroes, lerConsultaPadroes } from '../lib/operacoes/padroes.ts'
-import type { Snapshot } from '../lib/operacoes/snapshot.ts'
+import type { Snapshot } from '#back/dominio/entidades.ts'
 
 function fixture(alvoA: number, totalAlvo: number, baseA: number, totalBase: number): Snapshot {
   const demo = snapshotDemo()

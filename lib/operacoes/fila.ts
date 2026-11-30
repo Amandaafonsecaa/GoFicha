@@ -1,10 +1,10 @@
-import { createHash } from 'node:crypto'
 import type { FichaResumo, Fila } from '../contratos.ts'
 import { incluiData, validarPeriodo } from '#back/dominio/calendario.ts'
 import { statusAtivos, tipos, TURNOS, UFS, type Caso, type Pedido, type Snapshot } from '#back/dominio/entidades.ts'
 import { valorDimensao } from '#back/dominio/padroes.ts'
 import { classificar as classificarDominio, type Ordem } from '#back/dominio/priorizacao.ts'
-import { capacidadeDiaria } from './regras.ts'
+import { criarConfiguracaoAmbiente } from '#back/infraestrutura/configuracao-ambiente.ts'
+import { codificadorCursorSha256 } from '#back/infraestrutura/codificador-cursor-sha256.ts'
 
 const filtros = [
   'busca',
@@ -95,7 +95,11 @@ export function exibirCaso(caso: Caso) {
 }
 
 export function classificar(snapshot: Snapshot, ordem: Ordem = 'prioridade') {
-  const { itens, capacidadeDia, ...cobertura } = classificarDominio(snapshot, capacidadeDiaria(), ordem)
+  const { itens, capacidadeDia, ...cobertura } = classificarDominio(
+    snapshot,
+    criarConfiguracaoAmbiente().capacidadeDia(),
+    ordem,
+  )
   return {
     itens: itens.map(item => {
       const { pedido, prazo, nota, custoAcaoAusente, posicao, posicaoChegada, posicaoPrioridade } = item
@@ -153,9 +157,7 @@ export function consultarFila(snapshot: Snapshot, consulta: ConsultaFila): Fila 
     risco: lista.reduce((soma, item) => soma + item.riscoCentavos, 0) / 100,
   })
   const cursorDe = (id: string) =>
-    createHash('sha256')
-      .update(JSON.stringify([snapshot.snapshotId, consulta.ordem, consulta.filtros, id]))
-      .digest('base64url')
+    codificadorCursorSha256.codificar([snapshot.snapshotId, consulta.ordem, consulta.filtros, id])
   const indice = consulta.cursor ? itens.findIndex(item => cursorDe(item.ficha.id) === consulta.cursor) : -1
   if (consulta.cursor && indice === -1) throw new CursorInvalido('Cursor inválido para este recorte')
   const inicio = indice + 1

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { criarInvestigador } from '../lib/investigacao/servico.ts'
 import { chamarGroq, FalhaInvestigacao, type Provedor } from '../lib/investigacao/groq.ts'
-import { snapshotDemo } from '../lib/operacoes/demo.ts'
+import { snapshotFicticio as snapshotDemo } from '#back/infraestrutura/snapshot/snapshot-ficticio.ts'
 import { consultarDossie } from '../lib/operacoes/dossie.ts'
 import { responderDossie, responderFila, responderInvestigacao, responderPadroes } from '../lib/operacoes/http.ts'
 

@@ -1,0 +1,17 @@
+import type { Configuracao } from '#back/aplicacao/portas.ts'
+import { CAPACIDADE_PADRAO } from '#back/dominio/priorizacao.ts'
+
+export function criarConfiguracaoAmbiente(
+  ambiente: NodeJS.ProcessEnv = process.env,
+): Configuracao & { chaveGroq(): string | null; modeloGroq(): string | null } {
+  return {
+    capacidadeDia() {
+      const texto = ambiente.GOFICHA_CAPACIDADE_DIA?.trim()
+      if (!texto || !/^\d+$/.test(texto)) return CAPACIDADE_PADRAO
+      const capacidade = Number(texto)
+      return Number.isSafeInteger(capacidade) && capacidade > 0 ? capacidade : CAPACIDADE_PADRAO
+    },
+    chaveGroq: () => ambiente.GROQ_API_KEY?.trim() || null,
+    modeloGroq: () => ambiente.GROQ_MODEL?.trim() || null,
+  }
+}

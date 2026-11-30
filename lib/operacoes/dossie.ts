@@ -2,7 +2,7 @@ import type { Dossie, Fato, Marco } from '../contratos.ts'
 import { classificar, exibirCaso } from './fila.ts'
 import { padroesDoPedido } from '#back/dominio/padroes.ts'
 import { descreverPadrao } from './padroes.ts'
-import type { Snapshot } from './snapshot.ts'
+import type { Snapshot } from '#back/dominio/entidades.ts'
 
 export function consultarDossie(snapshot: Snapshot, id: string): Dossie | null {
   const item = classificar(snapshot).itens.find(({ pedido }) => pedido.casos.some(caso => caso.id === id))

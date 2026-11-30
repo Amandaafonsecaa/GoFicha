@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { lerCsv } from './csv.ts'
+import { lerCsv } from './leitor-csv.ts'
 import { dataValida } from '#back/dominio/calendario.ts'
 import { statusAtivos, tipos } from '#back/dominio/entidades.ts'
 import type { Pedido, Snapshot } from '#back/dominio/entidades.ts'
@@ -10,8 +10,6 @@ const camposPedidos =
   )
 const camposClientes = 'customer_id n_pedidos receita_acumulada data_primeiro_pedido n_contatos_atendimento'.split(' ')
 const camposSla = 'transportadora uf_atendida sla_contratado_dias_uteis custo_medio_frete'.split(' ')
-export type { Caso, Pedido, Snapshot } from '#back/dominio/entidades.ts'
-export { statusAtivos, tipos }
 
 type Linha = Record<string, string>
 

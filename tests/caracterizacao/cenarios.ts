@@ -2,7 +2,7 @@
 // Ao migrar o back, só os imports e a montagem mudam; nomes e chamadas ficam iguais.
 import { criarInvestigador } from '../../lib/investigacao/servico.ts'
 import type { Provedor } from '../../lib/investigacao/groq.ts'
-import { snapshotDemo } from '../../lib/operacoes/demo.ts'
+import { snapshotFicticio as snapshotDemo } from '#back/infraestrutura/snapshot/snapshot-ficticio.ts'
 import { responderDossie, responderFila, responderInvestigacao, responderPadroes } from '../../lib/operacoes/http.ts'
 
 const snapshot = snapshotDemo()

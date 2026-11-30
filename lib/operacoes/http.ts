@@ -1,26 +1,11 @@
-import { readFile } from 'node:fs/promises'
-import { join } from 'node:path'
-import { snapshotDemo } from './demo.ts'
+import { criarRepositorioSnapshot } from '#back/infraestrutura/snapshot/repositorio-snapshot.ts'
 import { criarInvestigador, LimiteInvestigacao } from '../investigacao/servico.ts'
 import { objeto } from '../investigacao/validacao.ts'
-import type { Snapshot } from './snapshot.ts'
 import { consultarFila, CursorInvalido, lerConsulta } from './fila.ts'
 import { consultarPadroes, lerConsultaPadroes } from './padroes.ts'
 import { consultarDossie } from './dossie.ts'
 
-async function carregarSnapshot(): Promise<Snapshot | null> {
-  // Apenas o desenvolvimento local pode optar pelo snapshot privado.
-  if (process.env.NODE_ENV !== 'development' || process.env.VERCEL || process.env.GOFICHA_DADOS !== 'privados') {
-    return snapshotDemo()
-  }
-  try {
-    const pasta = process.cwd()
-    const texto = await readFile(join(pasta, '.goficha-local', 'snapshot.json'), 'utf8')
-    return JSON.parse(texto) as Snapshot
-  } catch {
-    return null
-  }
-}
+const carregarSnapshot = () => criarRepositorioSnapshot().carregar()
 
 function json(corpo: unknown, status = 200) {
   return Response.json(corpo, { status, headers: { 'Cache-Control': 'no-store' } })

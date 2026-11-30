@@ -1,8 +1,9 @@
-import { criarSnapshot, type Snapshot } from './snapshot.ts'
+import type { Snapshot } from '#back/dominio/entidades.ts'
+import { criarSnapshot } from './importar-csv.ts'
 
 let snapshot: Snapshot | undefined
 
-export function snapshotDemo() {
+export function snapshotFicticio() {
   if (snapshot) return snapshot
   const pedidos = [
     'order_id,customer_id,marca,data_pedido,valor,sku,descricao_produto,qtd_itens,brinde_no_pedido,tipo_excecao,status,transportadora,uf,cidade,data_prometida,data_entrega,maquina,turno,cd,lote_produto,data_abertura_excecao',

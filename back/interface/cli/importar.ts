@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { criarSnapshot } from '../lib/operacoes/snapshot.ts'
+import { criarSnapshot } from '#back/infraestrutura/snapshot/importar-csv.ts'
 
 // A data de referência identifica o cenário de Operações nesta CLI.
 const REFERENCIA_OPERACOES = '2026-06-30'
