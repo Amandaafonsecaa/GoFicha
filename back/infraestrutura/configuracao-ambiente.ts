@@ -1,9 +1,8 @@
 import type { Configuracao } from '#back/aplicacao/portas.ts'
+import type { ConfiguracaoGroq } from '#back/infraestrutura/ia/analista-groq.ts'
 import { CAPACIDADE_PADRAO } from '#back/dominio/priorizacao.ts'
 
-export function criarConfiguracaoAmbiente(
-  ambiente: NodeJS.ProcessEnv = process.env,
-): Configuracao & { chaveGroq(): string | null; modeloGroq(): string | null } {
+export function criarConfiguracaoAmbiente(ambiente: NodeJS.ProcessEnv = process.env): Configuracao & ConfiguracaoGroq {
   return {
     capacidadeDia() {
       const texto = ambiente.GOFICHA_CAPACIDADE_DIA?.trim()
@@ -13,5 +12,7 @@ export function criarConfiguracaoAmbiente(
     },
     chaveGroq: () => ambiente.GROQ_API_KEY?.trim() || null,
     modeloGroq: () => ambiente.GROQ_MODEL?.trim() || null,
+    // Sem aparar e `null` só quando ausente: é o identificador da chave de cache da investigação.
+    modeloGroqBruto: () => ambiente.GROQ_MODEL ?? null,
   }
 }

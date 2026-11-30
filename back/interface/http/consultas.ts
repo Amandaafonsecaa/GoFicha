@@ -1,5 +1,6 @@
 import { camposFiltroFila, type ConsultaFila, type FiltrosFila } from '#back/aplicacao/casos-de-uso/consultar-fila.ts'
 import type { ConsultaPadroes } from '#back/aplicacao/casos-de-uso/consultar-padroes.ts'
+import { objeto } from '#back/aplicacao/analise/validacao-analise.ts'
 import { ConsultaInvalida } from '#back/aplicacao/erros.ts'
 import { validarPeriodo } from '#back/dominio/calendario.ts'
 import { statusAtivos, tipos, TURNOS, UFS } from '#back/dominio/entidades.ts'
@@ -70,4 +71,19 @@ export function lerConsultaPadroes(params: URLSearchParams): ConsultaPadroes {
     throw new ConsultaInvalida('Dimensão ou tipo inválido')
   exigirPeriodoValido(inicio, fim)
   return { dimensao, tipo, marca, inicio, fim }
+}
+
+/** Corpo da investigação: exatamente `snapshotId`, string não vazia com até 128 caracteres. */
+export function lerCorpoInvestigacao(corpo: unknown): { snapshotId: string } {
+  const entrada = objeto(corpo)
+  if (
+    !entrada ||
+    Object.keys(entrada).length !== 1 ||
+    typeof entrada.snapshotId !== 'string' ||
+    !entrada.snapshotId.trim() ||
+    entrada.snapshotId.length > 128
+  ) {
+    throw new ConsultaInvalida('Informe o snapshotId exibido no dossiê')
+  }
+  return { snapshotId: entrada.snapshotId }
 }

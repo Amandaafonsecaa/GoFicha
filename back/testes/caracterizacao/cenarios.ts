@@ -1,10 +1,9 @@
 // Cenários de caracterização: fixam as respostas atuais da API antes da refatoração.
 // Ao migrar o back, só os imports e a montagem mudam; nomes e chamadas ficam iguais.
-import { criarInvestigador } from '../../lib/investigacao/servico.ts'
-import type { Provedor } from '../../lib/investigacao/groq.ts'
+import type { Snapshot } from '#back/dominio/entidades.ts'
 import { snapshotFicticio } from '#back/infraestrutura/snapshot/snapshot-ficticio.ts'
 import { montarControladores } from '#back/testes/apoio/controladores.ts'
-import { responderInvestigacao } from '../../lib/operacoes/http.ts'
+import { analistaFalso, type Provedor } from '#back/testes/apoio/investigacao.ts'
 
 const snapshot = snapshotFicticio()
 const carregar = async () => snapshot
@@ -30,6 +29,9 @@ const padroes = (query = '') =>
 const investigacao = (corpo: unknown) =>
   new Request('http://local/api/pedidos/caso/investigacao', { method: 'POST', body: JSON.stringify(corpo) })
 const casoDoPedido = (indice: number) => snapshot.pedidos[indice].casos[0].id
+/** Controladores novos a cada chamada, com o analista falso: cache e limite próprios por cenário. */
+const comAnalista = (carregarSnapshot: () => Promise<Snapshot | null> = carregar) =>
+  montarControladores({ carregar: carregarSnapshot, analista: analistaFalso(provedorFalso) })
 
 export const cenarios: { nome: string; executar: () => Promise<Response> }[] = [
   { nome: 'fila-prioridade', executar: () => fila() },
@@ -63,57 +65,29 @@ export const cenarios: { nome: string; executar: () => Promise<Response> }[] = [
   { nome: 'padroes-invalido', executar: () => padroes('?dimensao=xyz') },
   {
     nome: 'investigacao-completa',
-    executar: () =>
-      responderInvestigacao(
-        investigacao({ snapshotId: snapshot.snapshotId }),
-        casoDoPedido(0),
-        carregar,
-        criarInvestigador(provedorFalso),
-      ),
+    executar: () => comAnalista().investigacao(investigacao({ snapshotId: snapshot.snapshotId }), casoDoPedido(0)),
   },
   {
     nome: 'investigacao-desatualizada',
-    executar: () =>
-      responderInvestigacao(
-        investigacao({ snapshotId: 'antigo' }),
-        casoDoPedido(0),
-        carregar,
-        criarInvestigador(provedorFalso),
-      ),
+    executar: () => comAnalista().investigacao(investigacao({ snapshotId: 'antigo' }), casoDoPedido(0)),
   },
   {
     nome: 'investigacao-corpo-invalido',
-    executar: () =>
-      responderInvestigacao(investigacao({}), casoDoPedido(0), carregar, criarInvestigador(provedorFalso)),
+    executar: () => comAnalista().investigacao(investigacao({}), casoDoPedido(0)),
   },
   {
     nome: 'investigacao-sem-snapshot',
     executar: () =>
-      responderInvestigacao(
-        investigacao({ snapshotId: snapshot.snapshotId }),
-        casoDoPedido(0),
-        semSnapshot,
-        criarInvestigador(provedorFalso),
-      ),
+      comAnalista(semSnapshot).investigacao(investigacao({ snapshotId: snapshot.snapshotId }), casoDoPedido(0)),
   },
   {
     nome: 'investigacao-limite',
     executar: async () => {
-      const executar = criarInvestigador(provedorFalso)
+      const controladores = comAnalista()
       for (let i = 0; i < 12; i++) {
-        await responderInvestigacao(
-          investigacao({ snapshotId: snapshot.snapshotId }),
-          casoDoPedido(i),
-          carregar,
-          executar,
-        )
+        await controladores.investigacao(investigacao({ snapshotId: snapshot.snapshotId }), casoDoPedido(i))
       }
-      return responderInvestigacao(
-        investigacao({ snapshotId: snapshot.snapshotId }),
-        casoDoPedido(12),
-        carregar,
-        executar,
-      )
+      return controladores.investigacao(investigacao({ snapshotId: snapshot.snapshotId }), casoDoPedido(12))
     },
   },
 ]

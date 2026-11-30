@@ -45,3 +45,15 @@ export class LimiteDeInvestigacao extends ErroDeAplicacao {
     this.retryAfter = retryAfter
   }
 }
+
+export type MotivoFalha = 'TIMEOUT' | 'LIMITE_PROVEDOR' | 'INDISPONIVEL' | 'RESPOSTA_INVALIDA' | 'DADOS_PRIVADOS'
+
+/** Falha da análise: vira uma investigação `degraded`, nunca um erro HTTP. */
+export class FalhaInvestigacao extends Error {
+  readonly motivo: MotivoFalha
+
+  constructor(motivo: MotivoFalha) {
+    super(motivo)
+    this.motivo = motivo
+  }
+}

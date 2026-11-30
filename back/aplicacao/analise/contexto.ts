@@ -1,6 +1,6 @@
 import { acoesAplicaveis } from '#back/dominio/acoes.ts'
 import type { Dossie, Fato } from '#back/aplicacao/contratos.ts'
-import { prepararComunicacao } from './rascunho.ts'
+import { prepararComunicacao } from '#back/aplicacao/analise/rascunho.ts'
 
 const rotulos: Record<string, string> = {
   'pedidos_excecao.data_pedido': 'Data do pedido',
@@ -40,4 +40,4 @@ export function montarContexto(dossie: Dossie) {
   return { casoId: id, snapshotId, fatos: dossie.fatos, pendencias, acoes, comunicacao }
 }
 
-export type Contexto = ReturnType<typeof montarContexto>
+export type ContextoAnalise = ReturnType<typeof montarContexto>

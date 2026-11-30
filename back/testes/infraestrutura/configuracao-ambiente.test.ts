@@ -3,9 +3,10 @@ import { createHash } from 'node:crypto'
 import { test } from 'node:test'
 import { codificadorCursorSha256 } from '#back/infraestrutura/codificador-cursor-sha256.ts'
 import { criarConfiguracaoAmbiente } from '#back/infraestrutura/configuracao-ambiente.ts'
+import { ambienteDeTeste } from '#back/testes/apoio/ambiente.ts'
 
 test('configuração do ambiente é lida a cada requisição', () => {
-  const ambiente = {} as NodeJS.ProcessEnv
+  const ambiente = ambienteDeTeste({})
   const config = criarConfiguracaoAmbiente(ambiente)
   assert.equal(config.capacidadeDia(), 120)
   ambiente.GOFICHA_CAPACIDADE_DIA = '7'

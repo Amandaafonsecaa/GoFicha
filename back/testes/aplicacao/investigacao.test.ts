@@ -1,30 +1,21 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { criarInvestigador } from '../lib/investigacao/servico.ts'
-import { chamarGroq, FalhaInvestigacao, type Provedor } from '../lib/investigacao/groq.ts'
-import { snapshotFicticio as snapshotDemo } from '#back/infraestrutura/snapshot/snapshot-ficticio.ts'
 import { montarDossie } from '#back/aplicacao/casos-de-uso/consultar-dossie.ts'
+import { criarInvestigarCaso } from '#back/aplicacao/casos-de-uso/investigar-caso.ts'
+import { FalhaInvestigacao } from '#back/aplicacao/erros.ts'
 import { CAPACIDADE_PADRAO } from '#back/dominio/priorizacao.ts'
+import { snapshotFicticio as snapshotDemo } from '#back/infraestrutura/snapshot/snapshot-ficticio.ts'
 import { montarControladores } from '#back/testes/apoio/controladores.ts'
-import { responderInvestigacao } from '../lib/operacoes/http.ts'
+import { analistaFalso, dependenciasFalsas, selecao, type Provedor } from '#back/testes/apoio/investigacao.ts'
 
 const snapshot = snapshotDemo()
 const carregar = async () => snapshot
 const id = snapshot.pedidos[0].casos[0].id
 const dossie = montarDossie(snapshot, id, CAPACIDADE_PADRAO)!
+const entrada = { casoId: id, snapshotId: snapshot.snapshotId }
 
-function selecao(contexto: Parameters<Provedor>[0]) {
-  const marco = contexto.fatos.find(fato => fato.marcoId)!
-  return {
-    casoId: contexto.casoId,
-    snapshotId: contexto.snapshotId,
-    evidencias: [marco.id],
-    resumo: [marco.id],
-    pendencias: [contexto.pendencias[0].id],
-    acaoId: contexto.acoes[0].acaoId,
-    justificativa: marco.id,
-  }
-}
+const investigador = (provedor: Provedor, timeoutMs?: number) =>
+  criarInvestigarCaso({ ...dependenciasFalsas(snapshot), analista: analistaFalso(provedor), timeoutMs })
 
 const requisicao = (versao = snapshot.snapshotId) =>
   new Request('http://local/api/pedidos/caso/investigacao', {
@@ -34,12 +25,12 @@ const requisicao = (versao = snapshot.snapshotId) =>
 
 test('a investigação usa os fatos do caso, ancora a evidência e devolve sugestão humana', async () => {
   let chamadas = 0
-  const executar = criarInvestigador(async contexto => {
+  const executar = investigador(async contexto => {
     chamadas++
     return selecao(contexto)
   })
-  const [resposta, outra] = await Promise.all([executar(dossie), executar(dossie)])
-  assert.deepEqual(await executar(dossie), resposta)
+  const [resposta, outra] = await Promise.all([executar(entrada), executar(entrada)])
+  assert.deepEqual(await executar(entrada), resposta)
   assert.equal(chamadas, 1)
   assert.deepEqual(resposta, outra)
   assert.equal(resposta.status, 'completed')
@@ -52,6 +43,23 @@ test('a investigação usa os fatos do caso, ancora a evidência e devolve suges
   assert.ok(dossie.marcos.some(marco => marco.id === evidencia.marcoId))
 })
 
+test('chamadas simultâneas do mesmo caso compartilham a execução e a cota', async () => {
+  let chamadas = 0
+  let reservas = 0
+  const limitador = { reservar: () => (reservas++, { permitido: true as const }) }
+  const investigar = criarInvestigarCaso({
+    ...dependenciasFalsas(),
+    limitador,
+    analista: analistaFalso(async contexto => (chamadas++, selecao(contexto))),
+  })
+  const [a, b] = await Promise.all([investigar(entrada), investigar(entrada)])
+  assert.deepStrictEqual(a, b)
+  assert.equal(chamadas, 1)
+  assert.equal(reservas, 1)
+  await investigar(entrada) // acerto de cache
+  assert.equal(reservas, 1)
+})
+
 test('referências inventadas, versão errada, ação imprópria e campos extras degradam a análise', async () => {
   for (const erro of [
     { evidencias: ['caso-alheio:prometido'] },
@@ -61,7 +69,7 @@ test('referências inventadas, versão errada, ação imprópria e campos extras
     { pendencias: ['pendencia-inventada'] },
     { custo: 10000 },
   ]) {
-    const resultado = await criarInvestigador(async contexto => ({ ...selecao(contexto), ...erro }))(dossie)
+    const resultado = await investigador(async contexto => ({ ...selecao(contexto), ...erro }))(entrada)
     assert.equal(resultado.status, 'degraded')
     if (resultado.status === 'degraded') {
       assert.equal(resultado.motivo, 'RESPOSTA_INVALIDA')
@@ -86,7 +94,7 @@ test('timeout, cota, indisponibilidade e dados privados mantêm os fatos do doss
       'INDISPONIVEL',
     ],
   ] as const) {
-    const resposta = await criarInvestigador(provedor, 5)(dossie)
+    const resposta = await investigador(provedor, 5)(entrada)
     assert.deepEqual(resposta, {
       status: 'degraded',
       motivo,
@@ -97,74 +105,27 @@ test('timeout, cota, indisponibilidade e dados privados mantêm os fatos do doss
     })
   }
   let chamado = false
-  const executar = criarInvestigador(async () => {
-    chamado = true
+  const executar = criarInvestigarCaso({
+    ...dependenciasFalsas({ ...snapshot, simulado: false }),
+    analista: analistaFalso(async () => {
+      chamado = true
+    }),
   })
-  const resultado = await executar({ ...dossie, simulado: false })
+  const resultado = await executar(entrada)
   assert.equal(resultado.status === 'degraded' && resultado.motivo, 'DADOS_PRIVADOS')
   assert.equal(chamado, false)
 })
 
 test('rota valida snapshot e caso, e inclui Retry-After no limite local', async () => {
-  const executar = criarInvestigador(async contexto => selecao(contexto))
-  assert.equal((await responderInvestigacao(requisicao('antigo'), id, carregar, executar)).status, 409)
-  assert.equal((await responderInvestigacao(requisicao(), 'ausente', carregar, executar)).status, 404)
+  const controladores = montarControladores({ carregar, analista: analistaFalso(async contexto => selecao(contexto)) })
+  assert.equal((await controladores.investigacao(requisicao('antigo'), id)).status, 409)
+  assert.equal((await controladores.investigacao(requisicao(), 'ausente')).status, 404)
   for (let i = 0; i < 12; i++) {
-    assert.equal(
-      (await responderInvestigacao(requisicao(), snapshot.pedidos[i].casos[0].id, carregar, executar)).status,
-      200,
-    )
+    assert.equal((await controladores.investigacao(requisicao(), snapshot.pedidos[i].casos[0].id)).status, 200)
   }
-  const limitada = await responderInvestigacao(requisicao(), snapshot.pedidos[12].casos[0].id, carregar, executar)
+  const limitada = await controladores.investigacao(requisicao(), snapshot.pedidos[12].casos[0].id)
   assert.equal(limitada.status, 429)
   assert.ok(Number(limitada.headers.get('Retry-After')) > 0)
-})
-
-test('adaptador Groq faz um POST JSON no servidor e trata erros HTTP e conteúdo inválido', async t => {
-  const original = process.env.GROQ_API_KEY
-  process.env.GROQ_API_KEY = 'chave-exclusiva-do-teste'
-  t.after(() => {
-    if (original === undefined) delete process.env.GROQ_API_KEY
-    else process.env.GROQ_API_KEY = original
-  })
-  let estado = 200
-  let invalido = false
-  const fetchMock = t.mock.method(globalThis, 'fetch', async (url: string, options: RequestInit) => {
-    assert.match(url, /^https:\/\/api\.groq\.com\//)
-    assert.equal(new Headers(options.headers).get('Authorization'), 'Bearer chave-exclusiva-do-teste')
-    const body = JSON.parse(String(options.body))
-    assert.equal(body.response_format.type, 'json_object')
-    assert.ok(!String(options.body).includes('chave-exclusiva-do-teste'))
-    const contexto = JSON.parse(body.messages[1].content)
-    if (estado === 400) return Response.json({ error: { code: 'json_validate_failed' } }, { status: estado })
-    return Response.json(
-      {
-        choices: [
-          {
-            finish_reason: 'stop',
-            message: {
-              content: invalido ? '{' : JSON.stringify(selecao(contexto)),
-            },
-          },
-        ],
-      },
-      { status: estado },
-    )
-  })
-  assert.equal((await criarInvestigador(chamarGroq)(dossie)).status, 'completed')
-  assert.equal(fetchMock.mock.callCount(), 1)
-  for (const [codigo, motivo] of [
-    [400, 'RESPOSTA_INVALIDA'],
-    [429, 'LIMITE_PROVEDOR'],
-    [503, 'INDISPONIVEL'],
-    [504, 'TIMEOUT'],
-    [200, 'RESPOSTA_INVALIDA'],
-  ] as const) {
-    estado = codigo
-    invalido = true
-    const resultado = await criarInvestigador(chamarGroq)(dossie)
-    assert.equal(resultado.status === 'degraded' && resultado.motivo, motivo)
-  }
 })
 
 test('demo reproduzível tem corte, status divergente e concentração por máquina', async () => {
@@ -210,8 +171,8 @@ test('demo reproduzível tem corte, status divergente e concentração por máqu
 
 test('aceita pendências vazias e distingue registros, estimativas e padrões', async () => {
   const pedido = snapshot.pedidos.find(pedido => pedido.casos[0].tipo === 'falha_personalizacao')!
-  const caso = montarDossie(snapshot, pedido.casos[0].id, CAPACIDADE_PADRAO)!
-  const executar = criarInvestigador(async contexto => {
+  const caso = { casoId: pedido.casos[0].id, snapshotId: snapshot.snapshotId }
+  const executar = investigador(async contexto => {
     const fatos = ['pedidos_excecao.data_pedido', 'regra.risco', 'padroes.maquina'].map(
       fonte => contexto.fatos.find(fato => fato.fonte === fonte)!.id,
     )
@@ -227,7 +188,7 @@ test('aceita pendências vazias e distingue registros, estimativas e padrões', 
   )
   assert.ok(resposta.proximoPasso.acompanhamentoPadrao)
   assert.ok(resposta.proximoPasso.mensagemSugerida)
-  const soPadrao = criarInvestigador(async contexto => {
+  const soPadrao = investigador(async contexto => {
     const padrao = contexto.fatos.find(fato => fato.fonte === 'padroes.maquina')!.id
     return { ...selecao(contexto), evidencias: [padrao], resumo: [padrao], justificativa: padrao }
   })
@@ -236,20 +197,26 @@ test('aceita pendências vazias e distingue registros, estimativas e padrões', 
 
 test('falhas não entram no cache e mudança de snapshot exige nova investigação', async () => {
   let chamadas = 0
-  const executar = criarInvestigador(async contexto => (++chamadas === 1 ? null : selecao(contexto)))
-  assert.equal((await executar(dossie)).status, 'degraded')
-  assert.equal((await executar(dossie)).status, 'completed')
-  assert.equal((await executar(dossie)).status, 'completed')
-  assert.equal((await executar({ ...dossie, snapshotId: 'outro-snapshot' })).status, 'completed')
+  let atual = snapshot
+  const executar = criarInvestigarCaso({
+    ...dependenciasFalsas(),
+    repositorio: { carregar: async () => atual },
+    analista: analistaFalso(async contexto => (++chamadas === 1 ? null : selecao(contexto))),
+  })
+  assert.equal((await executar(entrada)).status, 'degraded')
+  assert.equal((await executar(entrada)).status, 'completed')
+  assert.equal((await executar(entrada)).status, 'completed')
+  atual = { ...snapshot, snapshotId: 'outro-snapshot' }
+  assert.equal((await executar({ ...entrada, snapshotId: 'outro-snapshot' })).status, 'completed')
   assert.equal(chamadas, 3)
 })
 
 test('rascunho personalizado resolve o pedido e uma data autorizada para o destinatário', async () => {
-  const executar = criarInvestigador(async contexto => ({
+  const executar = investigador(async contexto => ({
     ...selecao(contexto),
     rascunho: { destinatario: 'cliente', fatos: [contexto.comunicacao[0].fatos[0].id] },
   }))
-  const resposta = await executar(dossie)
+  const resposta = await executar(entrada)
   assert.equal(resposta.status, 'completed')
   if (resposta.status !== 'completed') return
   assert.match(resposta.proximoPasso.mensagemSugerida!, /pedido DEMO-001.*registrado em 02\/01\/2026/)
@@ -257,11 +224,11 @@ test('rascunho personalizado resolve o pedido e uma data autorizada para o desti
 })
 
 test('ação interna dispensa mensagem e rascunho inválido preserva a investigação', async () => {
-  const interno = await criarInvestigador(async contexto => ({
+  const interno = await investigador(async contexto => ({
     ...selecao(contexto),
     acaoId: 'reembolsar',
     rascunho: null,
-  }))(dossie)
+  }))(entrada)
   assert.equal(interno.status, 'completed')
   if (interno.status === 'completed') assert.ok(!('mensagemSugerida' in interno.proximoPasso))
 
@@ -270,7 +237,7 @@ test('ação interna dispensa mensagem e rascunho inválido preserva a investiga
     { destinatario: 'cliente', fatos: [`${dossie.id}:risco`] },
     { destinatario: 'cliente', fatos: [], texto: 'Entrega amanhã' },
   ]) {
-    const resultado = await criarInvestigador(async contexto => ({ ...selecao(contexto), rascunho }))(dossie)
+    const resultado = await investigador(async contexto => ({ ...selecao(contexto), rascunho }))(entrada)
     assert.equal(resultado.status, 'completed')
     if (resultado.status !== 'completed') continue
     assert.equal(resultado.evidencias.length, 1)
@@ -319,7 +286,7 @@ test('fluxo de integração liga grupo, fila, dossiê, evidência, custo e rascu
 
   const detalhe = await (await montarControladores({ carregar }).dossie(ficha.id)).json()
   assert.equal(detalhe.notaDeCusto.custoAcaoSugerida, null)
-  const executar = criarInvestigador(async contexto => {
+  const analista = analistaFalso(async contexto => {
     const abertura = contexto.fatos.find(fato => fato.fonte === 'pedidos_excecao.data_abertura_excecao')!
     return {
       ...selecao(contexto),
@@ -329,7 +296,10 @@ test('fluxo de integração liga grupo, fila, dossiê, evidência, custo e rascu
       rascunho: { destinatario: 'cliente', fatos: [contexto.comunicacao[0].fatos[0].id] },
     }
   })
-  const resposta = await responderInvestigacao(requisicao(detalhe.snapshotId), ficha.id, carregar, executar)
+  const resposta = await montarControladores({ carregar, analista }).investigacao(
+    requisicao(detalhe.snapshotId),
+    ficha.id,
+  )
   assert.equal(resposta.status, 200)
   const investigacao = await resposta.json()
   assert.equal(investigacao.status, 'completed')
@@ -341,10 +311,13 @@ test('fluxo de integração liga grupo, fila, dossiê, evidência, custo e rascu
   assert.match(investigacao.proximoPasso.mensagemSugerida, /pedido DEMO-181/)
   assert.equal(investigacao.proximoPasso.requerRevisaoHumana, true)
 
-  const indisponivel = criarInvestigador(async () => {
+  const indisponivel = analistaFalso(async () => {
     throw new FalhaInvestigacao('INDISPONIVEL')
   })
-  const falha = await responderInvestigacao(requisicao(detalhe.snapshotId), ficha.id, carregar, indisponivel)
+  const falha = await montarControladores({ carregar, analista: indisponivel }).investigacao(
+    requisicao(detalhe.snapshotId),
+    ficha.id,
+  )
   assert.equal(falha.status, 200)
   assert.deepEqual(await falha.json(), {
     status: 'degraded',

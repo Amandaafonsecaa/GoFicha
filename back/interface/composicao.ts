@@ -1,29 +1,20 @@
-import { criarConsultarDossie } from '#back/aplicacao/casos-de-uso/consultar-dossie.ts'
-import { criarConsultarFila } from '#back/aplicacao/casos-de-uso/consultar-fila.ts'
-import { criarConsultarPadroes } from '#back/aplicacao/casos-de-uso/consultar-padroes.ts'
-import type { CodificadorDeCursor, Configuracao, RepositorioSnapshot } from '#back/aplicacao/portas.ts'
+import { criarCacheEmMemoria } from '#back/infraestrutura/cache-investigacao-memoria.ts'
 import { codificadorCursorSha256 } from '#back/infraestrutura/codificador-cursor-sha256.ts'
 import { criarConfiguracaoAmbiente } from '#back/infraestrutura/configuracao-ambiente.ts'
+import { criarAnalistaGroq } from '#back/infraestrutura/ia/analista-groq.ts'
+import { criarLimitadorJanela } from '#back/infraestrutura/limitador-janela.ts'
 import { criarRepositorioSnapshot } from '#back/infraestrutura/snapshot/repositorio-snapshot.ts'
-import { criarControladores } from '#back/interface/http/controladores.ts'
-
-/** Liga os casos de uso aos adaptadores informados e devolve os controladores HTTP. */
-export function comporControladores(adaptadores: {
-  repositorio: RepositorioSnapshot
-  configuracao: Configuracao
-  cursor: CodificadorDeCursor
-}) {
-  const { repositorio, configuracao, cursor } = adaptadores
-  return criarControladores({
-    consultarFila: criarConsultarFila({ repositorio, configuracao, cursor }),
-    consultarDossie: criarConsultarDossie({ repositorio, configuracao }),
-    consultarPadroes: criarConsultarPadroes({ repositorio }),
-  })
-}
+import { comporControladores } from '#back/interface/compor-controladores.ts'
 
 // O ambiente é lido a cada requisição pelos adaptadores, não na montagem.
+// Cache e limite de investigações são criados uma única vez e compartilhados por todas as requisições.
+const configuracao = criarConfiguracaoAmbiente()
+
 export const controladores = comporControladores({
   repositorio: criarRepositorioSnapshot(),
-  configuracao: criarConfiguracaoAmbiente(),
+  configuracao,
   cursor: codificadorCursorSha256,
+  analista: criarAnalistaGroq(configuracao),
+  cache: criarCacheEmMemoria(),
+  limitador: criarLimitadorJanela(),
 })

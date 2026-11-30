@@ -5,4 +5,4 @@ goficha-docs
 .goficha-local
 .superpowers
 package-lock.json
-tests/caracterizacao/respostas.json
+back/testes/caracterizacao/respostas.json

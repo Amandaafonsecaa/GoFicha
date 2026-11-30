@@ -1,6 +1,6 @@
 import type { Fato, Investigacao } from '#back/aplicacao/contratos.ts'
-import { rotularFato, type Contexto } from './contexto.ts'
-import { resolverMensagem } from './rascunho.ts'
+import { rotularFato, type ContextoAnalise } from '#back/aplicacao/analise/contexto.ts'
+import { resolverMensagem } from '#back/aplicacao/analise/rascunho.ts'
 
 export function objeto(valor: unknown): Record<string, unknown> | null {
   return typeof valor === 'object' && valor !== null && !Array.isArray(valor)
@@ -39,7 +39,7 @@ const camposAnalise = new Set([
 
 export function validarAnalise(
   valor: unknown,
-  contexto: Contexto,
+  contexto: ContextoAnalise,
   marcos: readonly { id: string }[],
   pedidoId: string,
 ): Analise | null {
