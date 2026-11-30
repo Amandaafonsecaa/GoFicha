@@ -70,7 +70,8 @@ function violacoes(
     .map(imp => `${imp.arquivo} → ${imp.especificador}`)
 }
 
-function textoSemImports(arquivo: string, termo: string): string[] {
+// Procura o termo em todo o texto do arquivo (imports, código e comentários).
+function mencionaTermo(arquivo: string, termo: string): string[] {
   return readFileSync(path.join(raiz, arquivo), 'utf8').includes(termo) ? [`${arquivo} → ${termo}`] : []
 }
 
@@ -86,7 +87,7 @@ test('domínio não depende de outras camadas nem de Node', () => {
       imp.especificador === 'react' ||
       (camada !== null && camada !== 'dominio'),
   )
-  const env = listarArquivos('back/dominio').flatMap(a => textoSemImports(a, 'process.env'))
+  const env = listarArquivos('back/dominio').flatMap(a => mencionaTermo(a, 'process.env'))
   assert.deepEqual([...erros, ...env], [])
 })
 
@@ -99,7 +100,7 @@ test('aplicação depende só do domínio e de si mesma', () => {
       imp.especificador.startsWith('next/') ||
       (camada !== null && camada !== 'dominio' && camada !== 'aplicacao'),
   )
-  const env = listarArquivos('back/aplicacao').flatMap(a => textoSemImports(a, 'process.env'))
+  const env = listarArquivos('back/aplicacao').flatMap(a => mencionaTermo(a, 'process.env'))
   assert.deepEqual([...erros, ...env], [])
 })
 
@@ -116,6 +117,8 @@ test('rotas do Next importam só a interface do back', () => {
 test('front importa do back só tipos dos contratos', () => {
   const erros = violacoes(['front'], (imp, _camada, destino) => {
     if (!destino?.startsWith('back/')) return false
+    // Só `import type ...` vale: `import { type X }` é rejeitado de propósito, pois só a primeira forma garante
+    // que a declaração inteira some do bundle do front.
     const soTipo = /^import\s+type\s/.test(imp.texto)
     return !(destino === 'back/aplicacao/contratos.ts' && soTipo)
   })

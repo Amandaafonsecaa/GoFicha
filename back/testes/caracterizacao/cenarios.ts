@@ -30,8 +30,8 @@ const investigacao = (corpo: unknown) =>
   new Request('http://local/api/pedidos/caso/investigacao', { method: 'POST', body: JSON.stringify(corpo) })
 const casoDoPedido = (indice: number) => snapshot.pedidos[indice].casos[0].id
 /** Controladores novos a cada chamada, com o analista falso: cache e limite próprios por cenário. */
-const comAnalista = (carregarSnapshot: () => Promise<Snapshot | null> = carregar) =>
-  montarControladores({ carregar: carregarSnapshot, analista: analistaFalso(provedorFalso) })
+const comAnalista = (carregarSnapshot: () => Promise<Snapshot | null> = carregar, agora?: () => number) =>
+  montarControladores({ carregar: carregarSnapshot, analista: analistaFalso(provedorFalso), agora })
 
 export const cenarios: { nome: string; executar: () => Promise<Response> }[] = [
   { nome: 'fila-prioridade', executar: () => fila() },
@@ -83,7 +83,8 @@ export const cenarios: { nome: string; executar: () => Promise<Response> }[] = [
   {
     nome: 'investigacao-limite',
     executar: async () => {
-      const controladores = comAnalista()
+      // Relógio parado: as 13 chamadas caem no mesmo instante e o Retry-After é sempre 60.
+      const controladores = comAnalista(carregar, () => 0)
       for (let i = 0; i < 12; i++) {
         await controladores.investigacao(investigacao({ snapshotId: snapshot.snapshotId }), casoDoPedido(i))
       }

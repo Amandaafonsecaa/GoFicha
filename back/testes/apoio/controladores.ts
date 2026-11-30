@@ -14,6 +14,8 @@ export function montarControladores(
     carregar?: () => Promise<Snapshot | null>
     ambiente?: NodeJS.ProcessEnv
     analista?: AnalistaDeCaso
+    /** Relógio do cache e do limitador em memória (padrão: `Date.now`). */
+    agora?: () => number
   } = {},
 ) {
   const ambiente = sobrescritas.ambiente ?? process.env
@@ -23,7 +25,7 @@ export function montarControladores(
     configuracao,
     cursor: codificadorCursorSha256,
     analista: sobrescritas.analista ?? criarAnalistaGroq(configuracao),
-    cache: criarCacheEmMemoria(),
-    limitador: criarLimitadorJanela(),
+    cache: criarCacheEmMemoria({ agora: sobrescritas.agora }),
+    limitador: criarLimitadorJanela({ agora: sobrescritas.agora }),
   })
 }

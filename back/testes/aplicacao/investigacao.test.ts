@@ -2,13 +2,15 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { criarInvestigarCaso } from '#back/aplicacao/casos-de-uso/investigar-caso.ts'
 import { montarDossie } from '#back/aplicacao/dossie.ts'
-import { FalhaInvestigacao } from '#back/aplicacao/erros.ts'
+import { FalhaInvestigacao, LimiteDeInvestigacao } from '#back/aplicacao/erros.ts'
+import type { AnalistaDeCaso } from '#back/aplicacao/portas.ts'
 import { CAPACIDADE_PADRAO } from '#back/dominio/priorizacao.ts'
-import { snapshotFicticio as snapshotDemo } from '#back/infraestrutura/snapshot/snapshot-ficticio.ts'
+import { snapshotFicticio } from '#back/infraestrutura/snapshot/snapshot-ficticio.ts'
+import { ambienteDeTeste } from '#back/testes/apoio/ambiente.ts'
 import { montarControladores } from '#back/testes/apoio/controladores.ts'
 import { analistaFalso, dependenciasFalsas, selecao, type Provedor } from '#back/testes/apoio/investigacao.ts'
 
-const snapshot = snapshotDemo()
+const snapshot = snapshotFicticio()
 const carregar = async () => snapshot
 const id = snapshot.pedidos[0].casos[0].id
 const dossie = montarDossie(snapshot, id, CAPACIDADE_PADRAO)!
@@ -116,6 +118,50 @@ test('timeout, cota, indisponibilidade e dados privados mantêm os fatos do doss
   assert.equal(chamado, false)
 })
 
+test('sem chave do analista, a investigação degrada como INDISPONIVEL sem chamar o provedor nem gastar cota', async () => {
+  let analises = 0
+  let reservas = 0
+  const indisponivel: AnalistaDeCaso = {
+    disponivel: () => false,
+    identificador: () => null,
+    analisar: async contexto => (analises++, selecao(contexto)),
+  }
+  const limitador = { reservar: () => (reservas++, { permitido: true as const }) }
+  const investigar = criarInvestigarCaso({ ...dependenciasFalsas(snapshot), analista: indisponivel, limitador })
+  const resultado = await investigar(entrada)
+  assert.deepEqual(resultado, {
+    status: 'degraded',
+    motivo: 'INDISPONIVEL',
+    fatos: dossie.fatos,
+    snapshotId: dossie.snapshotId,
+    dataReferencia: dossie.dataReferencia,
+    simulado: true,
+  })
+
+  // Com o limitador real (12 por janela), 13 chamadas seguidas nunca chegam ao 429.
+  const comLimiteReal = criarInvestigarCaso({ ...dependenciasFalsas(snapshot), analista: indisponivel })
+  for (let i = 0; i < 13; i++) {
+    const caso = { casoId: snapshot.pedidos[i].casos[0].id, snapshotId: snapshot.snapshotId }
+    const resposta = await comLimiteReal(caso).catch(erro => {
+      assert.ok(!(erro instanceof LimiteDeInvestigacao), `chamada ${i + 1} consumiu a cota`)
+      throw erro
+    })
+    assert.equal(resposta.status === 'degraded' && resposta.motivo, 'INDISPONIVEL')
+  }
+  assert.equal(analises, 0)
+  assert.equal(reservas, 0)
+
+  // Pela rota, sem GROQ_API_KEY no ambiente: 13 respostas 200 sem Retry-After.
+  const controladores = montarControladores({ carregar, ambiente: ambienteDeTeste({}) })
+  for (let i = 0; i < 13; i++) {
+    const resposta = await controladores.investigacao(requisicao(), snapshot.pedidos[i].casos[0].id)
+    assert.equal(resposta.status, 200)
+    assert.equal(resposta.headers.get('Retry-After'), null)
+    const corpo = await resposta.json()
+    assert.equal(corpo.status === 'degraded' && corpo.motivo, 'INDISPONIVEL')
+  }
+})
+
 test('rota valida snapshot e caso, e inclui Retry-After no limite local', async () => {
   const controladores = montarControladores({ carregar, analista: analistaFalso(async contexto => selecao(contexto)) })
   assert.equal((await controladores.investigacao(requisicao('antigo'), id)).status, 409)
@@ -129,7 +175,7 @@ test('rota valida snapshot e caso, e inclui Retry-After no limite local', async 
 })
 
 test('demo reproduzível tem corte, status divergente e concentração por máquina', async () => {
-  assert.equal(snapshotDemo().snapshotId, snapshot.snapshotId)
+  assert.equal(snapshotFicticio().snapshotId, snapshot.snapshotId)
   assert.equal(snapshot.pedidos.length, 228)
   assert.ok(snapshot.pedidos.every(pedido => pedido.id.startsWith('DEMO-')))
   assert.ok(snapshot.pedidos.some(pedido => pedido.casos[0].status.length > 1))

@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { criarInvestigarCaso } from '#back/aplicacao/casos-de-uso/investigar-caso.ts'
+import { criarConfiguracaoAmbiente } from '#back/infraestrutura/configuracao-ambiente.ts'
 import { criarAnalistaGroq } from '#back/infraestrutura/ia/analista-groq.ts'
 import { snapshotFicticio } from '#back/infraestrutura/snapshot/snapshot-ficticio.ts'
+import { ambienteDeTeste } from '#back/testes/apoio/ambiente.ts'
 import { dependenciasFalsas, selecao } from '#back/testes/apoio/investigacao.ts'
 
 const snapshot = snapshotFicticio()
@@ -57,4 +59,13 @@ test('adaptador Groq faz um POST JSON no servidor e trata erros HTTP e conteúdo
     const resultado = await investigar()
     assert.equal(resultado.status === 'degraded' && resultado.motivo, motivo)
   }
+})
+
+test('analista Groq só fica disponível com chave não vazia no ambiente', () => {
+  const disponivel = (ambiente: Record<string, string>) =>
+    criarAnalistaGroq(criarConfiguracaoAmbiente(ambienteDeTeste(ambiente))).disponivel()
+  assert.equal(disponivel({}), false)
+  assert.equal(disponivel({ GROQ_API_KEY: '' }), false)
+  assert.equal(disponivel({ GROQ_API_KEY: '   \t ' }), false)
+  assert.equal(disponivel({ GROQ_API_KEY: 'chave-exclusiva-do-teste' }), true)
 })
