@@ -2,7 +2,19 @@ import type { NotaDeCusto } from '../contratos.ts'
 import { diasUteisEntre, somarDiasUteis } from './calendario.ts'
 import type { Caso, Pedido, Snapshot } from './snapshot.ts'
 
-export const CAPACIDADE = 120
+const CAPACIDADE_PADRAO = 120
+
+export function capacidadeDiaria(configurada = process.env.GOFICHA_CAPACIDADE_DIA) {
+  const texto = configurada?.trim()
+  if (!texto || !/^\d+$/.test(texto)) return CAPACIDADE_PADRAO
+  const capacidade = Number(texto)
+  return Number.isSafeInteger(capacidade) && capacidade > 0 ? capacidade : CAPACIDADE_PADRAO
+}
+
+export function avaliarPedido(pedido: Pedido, snapshot: Snapshot) {
+  const prazo = calcularPrazo(pedido, snapshot)
+  return { prazo, ...calcularRisco(pedido, pedido.casos, prazo.atraso) }
+}
 const TIPOS_COM_REENVIO = new Set([
   'extravio', 'avaria_transporte', 'vazamento_produto', 'item_faltante',
   'falha_personalizacao', 'devolvido_transportadora',

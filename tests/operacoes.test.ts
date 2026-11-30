@@ -220,3 +220,38 @@ test('snapshot válido sem pedidos retorna fila vazia e coberturas zeradas', asy
   assert.equal(fila.riscoCobertoPrioridade, 0)
   assert.equal(fila.proximoCursor, null)
 })
+
+test('capacidade configurada vale para o ranking, o dossiê e as duas coberturas', async t => {
+  const anterior = process.env.GOFICHA_CAPACIDADE_DIA
+  t.after(() => {
+    if (anterior === undefined) delete process.env.GOFICHA_CAPACIDADE_DIA
+    else process.env.GOFICHA_CAPACIDADE_DIA = anterior
+  })
+  delete process.env.GOFICHA_CAPACIDADE_DIA
+  const snapshot = snapshotDe([
+    linha('PED-1'),
+    linha('PED-2').replace('100.03', '200.03'),
+  ])
+  const fila = async (ordem: string) => (await responderFila(
+    new Request(`http://local/api/fila?ordem=${ordem}`), async () => snapshot,
+  )).json()
+  const padrao = await fila('prioridade')
+  assert.equal(padrao.capacidadeDia, 120)
+  assert.ok(padrao.fichas.every((item: { dentroCapacidade: boolean }) => item.dentroCapacidade))
+
+  process.env.GOFICHA_CAPACIDADE_DIA = '1'
+  const prioridade = await fila('prioridade')
+  const chegada = await fila('chegada')
+  assert.equal(prioridade.capacidadeDia, 1)
+  assert.equal(chegada.capacidadeDia, 1)
+  assert.deepEqual(prioridade.fichas.map((item: { dentroCapacidade: boolean }) => item.dentroCapacidade), [true, false])
+  assert.deepEqual(chegada.fichas.map((item: { dentroCapacidade: boolean }) => item.dentroCapacidade), [true, false])
+  assert.equal(prioridade.riscoCobertoPrioridade, prioridade.fichas[0].riscoEstimado)
+  assert.equal(prioridade.riscoCobertoChegada, chegada.fichas[0].riscoEstimado)
+  const detalhe = consultarDossie(snapshot, prioridade.fichas[0].id)!
+  assert.equal(detalhe.dentroCapacidadePrioridade, true)
+  assert.equal(detalhe.dentroCapacidadeChegada, false)
+
+  process.env.GOFICHA_CAPACIDADE_DIA = '0'
+  assert.equal((await fila('prioridade')).capacidadeDia, 120)
+})

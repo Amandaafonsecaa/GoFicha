@@ -28,3 +28,13 @@ export function diasUteisEntre(inicio: string, fim: string, feriados: readonly s
   }
   return dias
 }
+
+export function validarPeriodo(inicio?: string | null, fim?: string | null) {
+  if ((inicio && !dataValida(inicio)) || (fim && !dataValida(fim)) || (inicio && fim && inicio > fim)) {
+    throw new Error('Período inválido')
+  }
+}
+
+export function incluiData(data: string, inicio?: string | null, fim?: string | null) {
+  return (!inicio || data >= inicio) && (!fim || data <= fim)
+}

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { snapshotDemo } from '../lib/operacoes/demo.ts'
+import { consultarFila, lerConsulta } from '../lib/operacoes/fila.ts'
 import { consultarPadroes, lerConsultaPadroes } from '../lib/operacoes/padroes.ts'
 import type { Snapshot } from '../lib/operacoes/snapshot.ts'
 
@@ -23,7 +24,10 @@ const consultar = (snapshot: Snapshot, tipo = 'item_faltante', dimensao = 'cd') 
 
 test('diferença em pontos percentuais sinaliza concentração mesmo abaixo da razão mínima', () => {
   const { grupos } = consultar(fixture(30, 40, 20, 40))
-  assert.deepEqual(grupos[0], {
+  const { riscoEstimadoTotal, filtroFila, ...sinal } = grupos[0]
+  assert.ok(riscoEstimadoTotal > 0)
+  assert.deepEqual(filtroFila, { cd: 'CD-A', tipo: 'item_faltante' })
+  assert.deepEqual(sinal, {
     valor: 'CD-A', contagem: 30, participacao: 0.75, participacaoBase: 0.5,
     esperado: 20, razao: 1.5, diferencaPp: 25, concentracao: true,
   })
@@ -57,7 +61,10 @@ test('CD e turno com todos os tipos é descritivo e com tipo usa a heurística',
   const dados = fixture(30, 40, 20, 40)
   const descritivo = consultar(dados, 'todos', 'cd_turno')
   assert.equal(descritivo.totalElegivel, 80)
-  assert.deepEqual(descritivo.grupos[0], {
+  const { riscoEstimadoTotal, filtroFila, ...grupo } = descritivo.grupos[0]
+  assert.ok(riscoEstimadoTotal > 0)
+  assert.deepEqual(filtroFila, { cd_turno: 'CD-A · manhã' })
+  assert.deepEqual(grupo, {
     valor: 'CD-A · manhã', contagem: 50, participacao: 0.625, participacaoBase: null,
     esperado: null, razao: null, diferencaPp: null, concentracao: null,
   })
@@ -120,4 +127,41 @@ test('sem sinal em qualquer combinação, o dossiê mantém a reserva por CD', a
   assert.ok(consultar(dados, 'item_faltante', 'cd_turno').grupos.every(g => !g.concentracao))
   const fatos = consultarDossie(dados, dados.pedidos[0].casos[0].id)!.fatos
   assert.deepEqual(fatos.filter(fato => fato.fonte.startsWith('padroes.')).map(fato => fato.fonte), ['padroes.cd'])
+})
+
+test('Grupo conta dois casos do mesmo pedido e soma sua exposição uma única vez', () => {
+  const dados = fixture(1, 2, 0, 20)
+  const pedido = dados.pedidos[0]
+  pedido.casos.push({ ...pedido.casos[0], id: 'caso-adicional', abertura: '2026-01-10' })
+  const grupo = consultar(dados).grupos.find(g => g.valor === pedido.cd)!
+  const fila = consultarFila(dados, lerConsulta(new URLSearchParams(grupo.filtroFila)))
+  assert.equal(grupo.contagem, 2)
+  assert.equal(fila.fichas.length, 1)
+  assert.ok(fila.fichas[0].riscoEstimado > 0)
+  assert.equal(grupo.riscoEstimadoTotal, fila.fichas[0].riscoEstimado)
+})
+
+test('Filtros do painel usam a abertura do caso e preservam o ranking global', () => {
+  const dados = fixture(2, 2, 0, 150)
+  const [pedido, outro] = dados.pedidos
+  pedido.casos[0].abertura = '2026-01-10'
+  outro.casos[0].abertura = '2026-01-09'
+  outro.casos.push({ ...outro.casos[0], tipo: 'extravio', id: 'dentro-do-periodo', abertura: '2026-01-10' })
+  pedido.cd = outro.cd = 'CD-A'
+  pedido.lote = outro.lote = 'LOTE-DEMO'
+  pedido.brinde = outro.brinde = true
+  const globais = consultarFila(dados, lerConsulta(new URLSearchParams()))
+  const global = globais.fichas.find(ficha => ficha.pedidoId === pedido.id)!
+  for (const dimensao of ['brinde', 'lote', 'cd_turno']) {
+    const consulta = lerConsultaPadroes(new URLSearchParams({
+      dimensao, tipo: 'item_faltante', inicio: '2026-01-10', fim: '2026-01-10',
+    }))
+    const grupo = consultarPadroes(dados, consulta).grupos[0]
+    const recorte = consultarFila(dados, lerConsulta(new URLSearchParams(grupo.filtroFila)))
+    assert.equal(recorte.totalElegivel, 1)
+    assert.deepEqual(recorte.fichas, [global])
+    assert.equal(recorte.riscoCobertoPrioridade, globais.riscoCobertoPrioridade)
+    assert.equal(recorte.riscoCobertoChegada, globais.riscoCobertoChegada)
+  }
+  assert.throws(() => lerConsulta(new URLSearchParams('inicio=2026-01-11&fim=2026-01-10')), /Período inválido/)
 })

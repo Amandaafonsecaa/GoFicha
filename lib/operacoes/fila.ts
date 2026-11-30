@@ -1,14 +1,17 @@
 import { createHash } from 'node:crypto'
 import type { FichaResumo, Fila } from '../contratos.ts'
-import { CAPACIDADE, calcularPrazo, calcularRisco } from './regras.ts'
+import { avaliarPedido, capacidadeDiaria } from './regras.ts'
+import { incluiData, validarPeriodo } from './calendario.ts'
+import { valorDimensao } from './padroes.ts'
 import { statusAtivos, tipos, type Caso, type Pedido, type Snapshot } from './snapshot.ts'
 
-const filtros = ['busca', 'marca', 'tipo', 'status', 'uf', 'transportadora', 'cd', 'turno', 'maquina'] as const
+const filtros = ['busca', 'marca', 'tipo', 'status', 'uf', 'transportadora', 'cd', 'turno', 'maquina', 'brinde', 'lote', 'cd_turno', 'inicio', 'fim'] as const
 type Filtros = Partial<Record<typeof filtros[number], string>>
 type Ordem = 'prioridade' | 'chegada'
 
 const dominios: Partial<Record<keyof Filtros, readonly string[]>> = {
   tipo: tipos,
+  brinde: ['com_brinde', 'sem_brinde'],
   status: [...statusAtivos, 'divergente'],
   uf: 'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' '),
   turno: ['manhã', 'tarde', 'noite'],
@@ -49,6 +52,7 @@ export function lerConsulta(params: URLSearchParams): ConsultaFila {
     if (dominio && !dominio.includes(valor)) throw new Error(`Valor inválido para ${nome}`)
     selecao[nome] = valor
   }
+  validarPeriodo(selecao.inicio, selecao.fim)
   return { filtros: selecao, ordem, limite: limite ? Number(limite) : null, cursor: preenchidos.get('cursor') }
 }
 
@@ -59,7 +63,10 @@ function corresponde(pedido: Pedido, f: Filtros) {
     (!f.transportadora || f.transportadora === pedido.transportadora) &&
     (!f.cd || f.cd === pedido.cd) &&
     (!f.turno || f.turno === pedido.turno) &&
-    (!f.maquina || f.maquina === pedido.maquina)
+    (!f.maquina || f.maquina === pedido.maquina) &&
+    (!f.brinde || f.brinde === valorDimensao(pedido, 'brinde')) &&
+    (!f.lote || f.lote === pedido.lote) &&
+    (!f.cd_turno || f.cd_turno === valorDimensao(pedido, 'cd_turno'))
 }
 
 function resumoCaso(caso: Caso) {
@@ -71,11 +78,8 @@ export function exibirCaso(caso: Caso) {
 }
 
 export function classificar(snapshot: Snapshot, ordem: Ordem = 'prioridade') {
-  const entradas = snapshot.pedidos.map(pedido => {
-    const prazo = calcularPrazo(pedido, snapshot)
-    const risco = calcularRisco(pedido, pedido.casos, prazo.atraso)
-    return { pedido, prazo, ...risco }
-  })
+  const capacidadeDia = capacidadeDiaria()
+  const entradas = snapshot.pedidos.map(pedido => ({ pedido, ...avaliarPedido(pedido, snapshot) }))
 
   type Entrada = typeof entradas[number]
   const desempate = (a: Entrada, b: Entrada) =>
@@ -86,7 +90,7 @@ export function classificar(snapshot: Snapshot, ordem: Ordem = 'prioridade') {
   const posicoes = (lista: Entrada[]) => new Map(lista.map((item, i) => [item.pedido.id, i + 1]))
   const posicoesChegada = posicoes(chegada)
   const posicoesPrioridade = posicoes(prioridade)
-  const cobertura = (lista: Entrada[]) => lista.slice(0, CAPACIDADE).reduce((soma, item) => soma + item.riscoCentavos, 0) / 100
+  const cobertura = (lista: Entrada[]) => lista.slice(0, capacidadeDia).reduce((soma, item) => soma + item.riscoCentavos, 0) / 100
 
   const itens = (ordem === 'prioridade' ? prioridade : chegada).map((item, i) => {
     const { pedido, prazo, nota, custoAcaoAusente } = item
@@ -100,26 +104,27 @@ export function classificar(snapshot: Snapshot, ordem: Ordem = 'prioridade') {
       transportadora: pedido.transportadora, uf: pedido.uf, cidade: pedido.cidade,
       valorPedido: pedido.valorCentavos / 100, riscoEstimado: nota.totalEmRisco,
       posicaoChegada, posicaoPrioridade, posicao: i + 1, movimento: posicaoChegada - posicaoPrioridade,
-      dentroCapacidade: i < CAPACIDADE,
-      dentroCapacidadePrioridade: posicaoPrioridade <= CAPACIDADE,
-      dentroCapacidadeChegada: posicaoChegada <= CAPACIDADE,
+      dentroCapacidade: i < capacidadeDia,
+      dentroCapacidadePrioridade: posicaoPrioridade <= capacidadeDia,
+      dentroCapacidadeChegada: posicaoChegada <= capacidadeDia,
       situacaoPrazo: prazo.atraso ? 'atrasado' : 'no_prazo',
       diasUteisAtraso: prazo.atraso, motivoPrioridade: motivos.join(' · ') || 'Sem parcela de risco aplicável',
       casos: pedido.casos.map(resumoCaso),
     }
     return { ...item, ficha }
   })
-  return { itens, riscoCobertoPrioridade: cobertura(prioridade), riscoCobertoChegada: cobertura(chegada) }
+  return { itens, capacidadeDia, riscoCobertoPrioridade: cobertura(prioridade), riscoCobertoChegada: cobertura(chegada) }
 }
 
 export function consultarFila(snapshot: Snapshot, consulta: ConsultaFila): Fila {
-  const { itens: globais, ...cobertura } = classificar(snapshot, consulta.ordem)
+  const { itens: globais, capacidadeDia, ...cobertura } = classificar(snapshot, consulta.ordem)
   const itens = globais.flatMap(item => {
     const { filtros } = consulta
     if (!corresponde(item.pedido, filtros)) return []
     const caso = item.pedido.casos.find(caso => {
       const divergente = filtros.status === 'divergente' && caso.status.length > 1
-      return (!filtros.tipo || caso.tipo === filtros.tipo) &&
+      return incluiData(caso.abertura, filtros.inicio, filtros.fim) &&
+        (!filtros.tipo || caso.tipo === filtros.tipo) &&
         (!filtros.status || divergente || caso.status.includes(filtros.status))
     })
     return caso ? [{ ...item, ficha: { ...item.ficha, ...exibirCaso(caso) } }] : []
@@ -139,7 +144,7 @@ export function consultarFila(snapshot: Snapshot, consulta: ConsultaFila): Fila 
   const fim = consulta.limite === null ? itens.length : inicio + consulta.limite
   return {
     snapshotId: snapshot.snapshotId, dataReferencia: snapshot.dataReferencia, simulado: snapshot.simulado,
-    capacidadeDia: CAPACIDADE, ...cobertura, totalElegivel: itens.length, totalGlobal: globais.length,
+    capacidadeDia, ...cobertura, totalElegivel: itens.length, totalGlobal: globais.length,
     contribuicaoRecorte: { prioridade: contribuicao(porPrioridade), chegada: contribuicao(porChegada) },
     fichas: itens.slice(inicio, fim).map(item => item.ficha),
     proximoCursor: fim < itens.length ? cursorDe(itens[fim - 1].ficha.id) : null,

@@ -1,4 +1,5 @@
-import { dataValida } from './calendario.ts'
+import { incluiData, validarPeriodo } from './calendario.ts'
+import { avaliarPedido } from './regras.ts'
 import { tipos, type Pedido, type Snapshot } from './snapshot.ts'
 
 const dimensoes = ['transportadora', 'uf', 'cd', 'turno', 'maquina', 'lote', 'brinde', 'cd_turno'] as const
@@ -25,9 +26,7 @@ export function lerConsultaPadroes(params: URLSearchParams) {
   const inicio = preenchidos.get('inicio')
   const fim = preenchidos.get('fim')
   if (!dimensoes.includes(dimensao) || (tipo !== 'todos' && !tipos.includes(tipo))) throw new Error('Dimensão ou tipo inválido')
-  if ((inicio && !dataValida(inicio)) || (fim && !dataValida(fim)) || (inicio && fim && inicio > fim)) {
-    throw new Error('Período inválido')
-  }
+  validarPeriodo(inicio, fim)
   return { dimensao, tipo, marca, inicio, fim }
 }
 
@@ -43,29 +42,36 @@ export function valorDimensao(pedido: Pedido, dimensao: Dimensao) {
 export function consultarPadroes(snapshot: Snapshot, consulta: ReturnType<typeof lerConsultaPadroes>) {
   const { dimensao, tipo, marca, inicio, fim } = consulta
   const base = new Map<string, number>()
-  const alvo = new Map<string, number>()
+  const alvo = new Map<string, { contagem: number; riscoCentavos: number }>()
   let totalElegivel = 0
   let totalBase = 0
   let semInformacao = 0
   for (const pedido of snapshot.pedidos) {
     if (marca && pedido.marca !== marca) continue
     const valor = valorDimensao(pedido, dimensao)
+    let casosAlvo = 0
     for (const caso of pedido.casos) {
-      if ((inicio && caso.abertura < inicio) || (fim && caso.abertura > fim)) continue
+      if (!incluiData(caso.abertura, inicio, fim)) continue
       const tipoAlvo = tipo === 'todos' || caso.tipo === tipo
       if (!valor) {
         if (tipoAlvo) semInformacao++
       } else if (tipoAlvo) {
         totalElegivel++
-        alvo.set(valor, (alvo.get(valor) ?? 0) + 1)
+        casosAlvo++
       } else {
         totalBase++
         base.set(valor, (base.get(valor) ?? 0) + 1)
       }
     }
+    if (valor && casosAlvo) {
+      const grupo = alvo.get(valor) ?? { contagem: 0, riscoCentavos: 0 }
+      grupo.contagem += casosAlvo
+      grupo.riscoCentavos += avaliarPedido(pedido, snapshot).riscoCentavos
+      alvo.set(valor, grupo)
+    }
   }
 
-  const grupos = [...alvo].map(([valor, contagem]) => {
+  const grupos = [...alvo].map(([valor, { contagem, riscoCentavos }]) => {
     const participacao = contagem / totalElegivel
     const contagemBase = base.get(valor) ?? 0
     const participacaoBase = totalBase ? contagemBase / totalBase : null
@@ -79,7 +85,17 @@ export function consultarPadroes(snapshot: Snapshot, consulta: ReturnType<typeof
     const atingiuDiferenca = 100 * (numeradorAlvo - numeradorBase) >= DIFERENCA_MINIMA_PP * totalElegivel * totalBase
     const concentracao = totalBase < MIN_CASOS_BASE ? null :
       contagem >= MIN_CASOS_GRUPO && (atingiuRazao || atingiuDiferenca)
-    return { valor, contagem, participacao, participacaoBase, diferencaPp, esperado, razao, concentracao }
+    const filtroFila = {
+      [dimensao]: valor,
+      ...(tipo === 'todos' ? {} : { tipo }),
+      ...(marca ? { marca } : {}),
+      ...(inicio ? { inicio } : {}),
+      ...(fim ? { fim } : {}),
+    }
+    return {
+      valor, contagem, participacao, participacaoBase, diferencaPp, esperado, razao, concentracao,
+      riscoEstimadoTotal: riscoCentavos / 100, filtroFila,
+    }
   }).sort((a, b) => b.contagem - a.contagem || a.valor.localeCompare(b.valor))
 
   return {
