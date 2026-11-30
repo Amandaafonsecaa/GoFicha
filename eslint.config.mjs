@@ -78,12 +78,11 @@ export default defineConfig([
       ),
     ],
   ),
-  // Até a Task 8 mover o front para front/, components/ e lib/front/ também seguem a regra.
   // O ESLint bloqueia qualquer import de back/ exceto contratos.ts; que seja só `import type` é
   // verificado por back/testes/arquitetura.test.ts.
   // Exceção: contratos.ts (a negação só vale porque a pasta aplicacao não é excluída por inteiro).
   restringir(
-    ['front/**', 'components/**', 'lib/front/**'],
+    ['front/**'],
     [
       grupo(
         [
@@ -104,13 +103,5 @@ export default defineConfig([
       ),
     ],
   ),
-  globalIgnores([
-    '.next/**',
-    'node_modules/**',
-    'next-env.d.ts',
-    'docs/**',
-    'goficha-docs/**',
-    '.goficha-local/**',
-    '.superpowers/**',
-  ]),
+  globalIgnores(['.next/**', 'node_modules/**', 'next-env.d.ts', 'docs/**', '.goficha-local/**', '.superpowers/**']),
 ])

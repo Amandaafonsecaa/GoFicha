@@ -1,14 +1,8 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import {
-  DATA_REFERENCIA,
-  formatarData,
-  formatarMoeda,
-  rotulosStatus,
-  rotulosTipo,
-  type PedidoFicticio,
-} from '../../lib/front/ficticio.ts'
+import { DATA_REFERENCIA, rotulosStatus, rotulosTipo, type PedidoFicticio } from '#front/dados/ficticio.ts'
+import { formatarData, formatarMoeda } from '#front/formatacao.ts'
 import estilos from './PreviaPedido.module.css'
 
 interface Marco {

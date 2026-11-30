@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { Inter, Inter_Tight, JetBrains_Mono } from 'next/font/google'
-import { Navbar } from '../components/Navbar.tsx'
-import './globals.css'
+import { Navbar } from '#front/componentes/navbar/Navbar.tsx'
+import '#front/estilos/globals.css'
 
 const inter = Inter({ subsets: ['latin'], variable: '--fonte-texto', display: 'swap' })
 const interTight = Inter_Tight({

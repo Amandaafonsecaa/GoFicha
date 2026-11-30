@@ -5,12 +5,11 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import {
   CAPACIDADE_DIA,
   DATA_REFERENCIA,
-  formatarData,
-  formatarMoeda,
   pedidosFicticios,
   rotulosTipo,
   type PedidoFicticio,
-} from '../../lib/front/ficticio.ts'
+} from '#front/dados/ficticio.ts'
+import { formatarData, formatarMoeda } from '#front/formatacao.ts'
 import { PreviaPedido } from './PreviaPedido.tsx'
 import estilos from './Fila.module.css'
 

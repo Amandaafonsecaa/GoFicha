@@ -54,19 +54,11 @@ function camadaDoBack(destino: string | null): string | null {
 function violacoes(
   diretorios: string[],
   proibido: (imp: Importacao, camada: string | null, destino: string | null) => boolean,
-  { algumVazioPermitido = false }: { algumVazioPermitido?: boolean } = {},
 ): string[] {
   // Guarda contra regra vacuosa: pasta renomeada/movida não pode passar em silêncio.
   const porDiretorio = diretorios.map(diretorio => ({ diretorio, arquivos: listarArquivos(diretorio) }))
-  if (algumVazioPermitido) {
-    assert.ok(
-      porDiretorio.some(d => d.arquivos.length > 0),
-      `nenhum arquivo .ts/.tsx encontrado em ${diretorios.join(', ')}`,
-    )
-  } else {
-    for (const { diretorio, arquivos } of porDiretorio) {
-      assert.ok(arquivos.length > 0, `nenhum arquivo .ts/.tsx encontrado em ${diretorio}`)
-    }
+  for (const { diretorio, arquivos } of porDiretorio) {
+    assert.ok(arquivos.length > 0, `nenhum arquivo .ts/.tsx encontrado em ${diretorio}`)
   }
   return porDiretorio
     .flatMap(d => d.arquivos)
@@ -122,15 +114,10 @@ test('rotas do Next importam só a interface do back', () => {
 })
 
 test('front importa do back só tipos dos contratos', () => {
-  // Até a Task 8 mover o código, o front ainda vive em components/ e lib/front/.
-  const erros = violacoes(
-    ['front', 'components', 'lib/front'],
-    (imp, _camada, destino) => {
-      if (!destino?.startsWith('back/')) return false
-      const soTipo = /^import\s+type\s/.test(imp.texto)
-      return !(destino === 'back/aplicacao/contratos.ts' && soTipo)
-    },
-    { algumVazioPermitido: true },
-  )
+  const erros = violacoes(['front'], (imp, _camada, destino) => {
+    if (!destino?.startsWith('back/')) return false
+    const soTipo = /^import\s+type\s/.test(imp.texto)
+    return !(destino === 'back/aplicacao/contratos.ts' && soTipo)
+  })
   assert.deepEqual(erros, [])
 })
