@@ -1,0 +1,8 @@
+.next
+node_modules
+docs/privado
+goficha-docs
+.goficha-local
+.superpowers
+package-lock.json
+tests/caracterizacao/respostas.json

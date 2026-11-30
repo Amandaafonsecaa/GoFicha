@@ -8,9 +8,30 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/*.test.ts",
-    "importar": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/importar.ts"
+    "importar": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/importar.ts",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
-  "engines": {"node": ">=24"},
-  "dependencies": {"next": "^16.0.0", "react": "^19.2.0", "react-dom": "^19.2.0"},
-  "devDependencies": {"@types/node": "^24.0.0", "@types/react": "^19.0.0", "@types/react-dom": "^19.0.0", "typescript": "^5.9.0"}
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "next": "^16.0.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.4.6",
+    "prettier": "^3.10.1",
+    "typescript": "^5.9.0"
+  },
+  "imports": {
+    "#back/*": "./back/*",
+    "#front/*": "./front/*"
+  }
 }
