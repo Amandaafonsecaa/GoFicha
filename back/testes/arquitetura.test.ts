@@ -16,8 +16,10 @@ function listarArquivos(diretorio: string): string[] {
     return readdirSync(absoluto, { recursive: true, withFileTypes: true })
       .filter(entrada => entrada.isFile() && /\.(ts|tsx)$/.test(entrada.name))
       .map(entrada => path.join(diretorio, path.relative(absoluto, path.join(entrada.parentPath, entrada.name))))
-  } catch {
-    return []
+  } catch (erro) {
+    // Só "pasta inexistente" vira lista vazia; o guarda em `violacoes` acusa a ausência.
+    if ((erro as NodeJS.ErrnoException).code === 'ENOENT') return []
+    throw erro
   }
 }
 
@@ -52,9 +54,22 @@ function camadaDoBack(destino: string | null): string | null {
 function violacoes(
   diretorios: string[],
   proibido: (imp: Importacao, camada: string | null, destino: string | null) => boolean,
+  { algumVazioPermitido = false }: { algumVazioPermitido?: boolean } = {},
 ): string[] {
-  return diretorios
-    .flatMap(listarArquivos)
+  // Guarda contra regra vacuosa: pasta renomeada/movida não pode passar em silêncio.
+  const porDiretorio = diretorios.map(diretorio => ({ diretorio, arquivos: listarArquivos(diretorio) }))
+  if (algumVazioPermitido) {
+    assert.ok(
+      porDiretorio.some(d => d.arquivos.length > 0),
+      `nenhum arquivo .ts/.tsx encontrado em ${diretorios.join(', ')}`,
+    )
+  } else {
+    for (const { diretorio, arquivos } of porDiretorio) {
+      assert.ok(arquivos.length > 0, `nenhum arquivo .ts/.tsx encontrado em ${diretorio}`)
+    }
+  }
+  return porDiretorio
+    .flatMap(d => d.arquivos)
     .flatMap(importacoesDe)
     .filter(imp => {
       const destino = destinoNaRaiz(imp)
@@ -108,10 +123,14 @@ test('rotas do Next importam só a interface do back', () => {
 
 test('front importa do back só tipos dos contratos', () => {
   // Até a Task 8 mover o código, o front ainda vive em components/ e lib/front/.
-  const erros = violacoes(['front', 'components', 'lib/front'], (imp, _camada, destino) => {
-    if (!destino?.startsWith('back/')) return false
-    const soTipo = /^import\s+type\s/.test(imp.texto)
-    return !(destino === 'back/aplicacao/contratos.ts' && soTipo)
-  })
+  const erros = violacoes(
+    ['front', 'components', 'lib/front'],
+    (imp, _camada, destino) => {
+      if (!destino?.startsWith('back/')) return false
+      const soTipo = /^import\s+type\s/.test(imp.texto)
+      return !(destino === 'back/aplicacao/contratos.ts' && soTipo)
+    },
+    { algumVazioPermitido: true },
+  )
   assert.deepEqual(erros, [])
 })
