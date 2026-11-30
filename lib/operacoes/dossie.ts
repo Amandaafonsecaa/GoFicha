@@ -1,0 +1,68 @@
+import type { Dossie, Fato, Marco } from '../contratos.ts'
+import { classificar, exibirCaso } from './fila.ts'
+import { descreverPadrao, padroesDoPedido } from './padroes.ts'
+import type { Snapshot } from './snapshot.ts'
+
+export function consultarDossie(snapshot: Snapshot, id: string): Dossie | null {
+  const item = classificar(snapshot).itens.find(({ pedido }) => pedido.casos.some(caso => caso.id === id))
+  if (!item) return null
+  const { pedido, ficha, prazo, nota, custoAcaoAusente } = item
+  const caso = pedido.casos.find(caso => caso.id === id)!
+  const marcos: Marco[] = []
+  const fatos: Fato[] = []
+
+  function fato(chave: string, fonte: string, valor: Fato['valor'], natureza: Fato['natureza'], marcoId?: string) {
+    fatos.push({ id: `${id}:${chave}`, fonte, valor, natureza, ...(marcoId ? { marcoId } : {}) })
+  }
+
+  function marco(tipo: Marco['tipo'], data: string, fonte: string, natureza: Marco['natureza'], casoId?: string) {
+    const marcoId = `${casoId ? 'caso' : 'pedido'}:${casoId ?? pedido.id}:marco:${tipo}`
+    marcos.push({ id: marcoId, tipo, data, natureza, ...(casoId ? { casoId } : {}) })
+    if (!casoId || casoId === id) {
+      fato(tipo, fonte, data, tipo === 'separacao' ? 'calculado' : 'registrado', marcoId)
+    }
+  }
+
+  marco('pedido', pedido.data, 'pedidos_excecao.data_pedido', 'ocorrido')
+  marco('separacao', prazo.separacao, 'regra.separacao', 'previsto')
+  for (const excecao of pedido.casos) {
+    marco('abertura_excecao', excecao.abertura, 'pedidos_excecao.data_abertura_excecao', 'ocorrido', excecao.id)
+  }
+  marco('prometido', pedido.prometido, 'pedidos_excecao.data_prometida', 'previsto')
+  if (pedido.entrega) marco('entrega', pedido.entrega, 'pedidos_excecao.data_entrega', 'ocorrido')
+  marco('referencia', snapshot.dataReferencia, 'snapshot.dataReferencia', 'ocorrido')
+  marcos.sort((a, b) => a.data.localeCompare(b.data))
+
+  fato('turno', 'pedidos_excecao.turno', pedido.turno, 'registrado')
+  fato('cd', 'pedidos_excecao.cd', pedido.cd, 'registrado')
+  fato('valor-pago', 'pedidos_excecao.valor', ficha.valorPedido, 'registrado')
+  fato('tipo', 'pedidos_excecao.tipo_excecao', caso.tipo, 'registrado')
+  fato('atraso', 'regra.atrasoDiasUteis', prazo.atraso, 'calculado')
+  fato('prazo-calculado', 'regra.prazoSla', prazo.calculado, 'calculado')
+  fato('risco', 'regra.risco', nota.totalEmRisco, 'calculado')
+  fato('cancelamento', 'regra.cancelamento', nota.probabilidadeCancelamento, 'calculado')
+  if (pedido.maquina) fato('maquina', 'pedidos_excecao.maquina', pedido.maquina, 'registrado')
+
+  for (const padrao of padroesDoPedido(snapshot, pedido, caso.tipo)) {
+    fato(`padrao-${padrao.dimensao}`, `padroes.${padrao.dimensao}`,
+      descreverPadrao(padrao, caso.tipo),
+      'calculado')
+  }
+
+  const lacunas = ['Eventos de rastreio indisponíveis', 'Data da última ação indisponível']
+  if (!pedido.entrega) lacunas.push('Entrega sem data registrada')
+  if (!pedido.maquina) lacunas.push('Máquina sem registro')
+  if (caso.status.length > 1) lacunas.push('Status da exceção divergente na origem')
+  if (custoAcaoAusente) lacunas.push('Frete médio indisponível para estimar custo da ação')
+
+  return {
+    ...ficha, ...exibirCaso(caso),
+    snapshotId: snapshot.snapshotId, dataReferencia: snapshot.dataReferencia, simulado: snapshot.simulado,
+    produto: pedido.produto, sku: pedido.sku, maquina: pedido.maquina, turno: pedido.turno, cd: pedido.cd,
+    lote: pedido.lote, cliente: {
+      numeroPedidos: pedido.cliente.numeroPedidos, receitaAcumulada: pedido.cliente.receitaCentavos / 100,
+    },
+    prazo: { prometido: pedido.prometido, calculado: prazo.calculado, divergente: prazo.divergente },
+    marcos, fatos, lacunas, notaDeCusto: nota,
+  }
+}
