@@ -4,7 +4,7 @@ import { criarInvestigador } from '../lib/investigacao/servico.ts'
 import { chamarGroq, FalhaInvestigacao, type Provedor } from '../lib/investigacao/groq.ts'
 import { snapshotDemo } from '../lib/operacoes/demo.ts'
 import { consultarDossie } from '../lib/operacoes/dossie.ts'
-import { responderInvestigacao, responderPadroes } from '../lib/operacoes/http.ts'
+import { responderDossie, responderFila, responderInvestigacao, responderPadroes } from '../lib/operacoes/http.ts'
 
 const snapshot = snapshotDemo()
 const carregar = async () => snapshot
@@ -243,4 +243,49 @@ test('demo de vazamento sinaliza o lote e leva a comparação ao dossiê', async
   const caso = consultarDossie(snapshot, pedido.casos[0].id)!
   const fato = caso.fatos.find(fato => fato.fonte === 'padroes.lote')!
   assert.match(String(fato.valor), /LOTE-COBALTO.*20\/24.*6\/204.*80,39 p\.p\..*28,33×/)
+})
+
+test('fluxo de integração liga grupo, fila, dossiê, evidência, custo e rascunho', async () => {
+  const painel = await (await responderPadroes(new Request(
+    'http://local/api/padroes?dimensao=lote&tipo=vazamento_produto&inicio=2026-01-10&fim=2026-01-10',
+  ), carregar)).json()
+  const grupo = painel.grupos[0]
+  assert.equal(grupo.valor, 'LOTE-COBALTO')
+  const filtro = new URLSearchParams(grupo.filtroFila)
+  const fila = await (await responderFila(new Request(`http://local/api/fila?${filtro}`), carregar)).json()
+  assert.equal(fila.totalElegivel, 20)
+  const ficha = fila.fichas.find((item: { pedidoId: string }) => item.pedidoId === 'DEMO-181')
+  assert.ok(ficha)
+
+  const detalhe = await (await responderDossie(ficha.id, carregar)).json()
+  assert.equal(detalhe.notaDeCusto.custoAcaoSugerida, null)
+  const executar = criarInvestigador(async contexto => {
+    const abertura = contexto.fatos.find(fato => fato.fonte === 'pedidos_excecao.data_abertura_excecao')!
+    return {
+      ...selecao(contexto),
+      evidencias: [abertura.id],
+      resumo: [abertura.id],
+      justificativa: abertura.id,
+      rascunho: { destinatario: 'cliente', fatos: [contexto.comunicacao[0].fatos[0].id] },
+    }
+  })
+  const resposta = await responderInvestigacao(requisicao(detalhe.snapshotId), ficha.id, carregar, executar)
+  assert.equal(resposta.status, 200)
+  const investigacao = await resposta.json()
+  assert.equal(investigacao.status, 'completed')
+  const evidencia = investigacao.evidencias[0]
+  const marco = detalhe.marcos.find((item: { id: string }) => item.id === evidencia.marcoId)
+  assert.equal(marco.tipo, 'abertura_excecao')
+  assert.equal(marco.casoId, ficha.id)
+  assert.equal(investigacao.proximoPasso.custo, detalhe.notaDeCusto.custoContato)
+  assert.match(investigacao.proximoPasso.mensagemSugerida, /pedido DEMO-181/)
+  assert.equal(investigacao.proximoPasso.requerRevisaoHumana, true)
+
+  const indisponivel = criarInvestigador(async () => { throw new FalhaInvestigacao('INDISPONIVEL') })
+  const falha = await responderInvestigacao(requisicao(detalhe.snapshotId), ficha.id, carregar, indisponivel)
+  assert.equal(falha.status, 200)
+  assert.deepEqual(await falha.json(), {
+    status: 'degraded', motivo: 'INDISPONIVEL', fatos: detalhe.fatos, snapshotId: detalhe.snapshotId,
+    dataReferencia: detalhe.dataReferencia, simulado: detalhe.simulado,
+  })
 })
