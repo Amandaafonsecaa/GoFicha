@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { montarDossie } from '#back/aplicacao/casos-de-uso/consultar-dossie.ts'
+import { montarDossie } from '#back/aplicacao/dossie.ts'
 import { CAPACIDADE_PADRAO } from '#back/dominio/priorizacao.ts'
 import { calcularRisco, probabilidadeCancelamento } from '#back/dominio/risco.ts'
 import { montarControladores } from '#back/testes/apoio/controladores.ts'

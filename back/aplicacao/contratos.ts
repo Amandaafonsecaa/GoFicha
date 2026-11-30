@@ -1,7 +1,8 @@
 import type { Acao } from '#back/dominio/acoes.ts'
+import type { Dimensao } from '#back/dominio/padroes.ts'
 import type { NotaDeCusto } from '#back/dominio/risco.ts'
 
-export type { Acao, NotaDeCusto }
+export type { Acao, Dimensao, NotaDeCusto }
 
 export interface FichaResumo {
   id: string
@@ -81,6 +82,37 @@ export interface Dossie extends ContextoResposta, FichaResumo {
   fatos: Fato[]
   lacunas: string[]
   notaDeCusto: NotaDeCusto
+}
+
+/** Um valor da dimensão no painel de padrões (`/api/padroes`). */
+export interface GrupoPadrao {
+  valor: string
+  contagem: number
+  participacao: number
+  participacaoBase: number | null
+  diferencaPp: number | null
+  esperado: number | null
+  razao: number | null
+  /** `null` quando a base de comparação é pequena demais. */
+  concentracao: boolean | null
+  /** Em reais. */
+  riscoEstimadoTotal: number
+  /** Parâmetros de `/api/fila` que abrem os casos deste grupo. */
+  filtroFila: Record<string, string>
+}
+
+/** Resposta de `/api/padroes`: a consulta ecoada e a concentração por valor da dimensão. */
+export interface Padroes extends ContextoResposta {
+  dimensao: Dimensao
+  tipo: string
+  marca?: string | null
+  inicio?: string | null
+  fim?: string | null
+  unidade: 'casos'
+  totalElegivel: number
+  semInformacao: number
+  totalBase: number
+  grupos: GrupoPadrao[]
 }
 
 /** Entrada do endpoint de investigação. */

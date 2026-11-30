@@ -1,6 +1,6 @@
 import { camposFiltroFila, type ConsultaFila, type FiltrosFila } from '#back/aplicacao/casos-de-uso/consultar-fila.ts'
 import type { ConsultaPadroes } from '#back/aplicacao/casos-de-uso/consultar-padroes.ts'
-import { objeto } from '#back/aplicacao/analise/validacao-analise.ts'
+import { objeto } from '#back/aplicacao/objeto.ts'
 import { ConsultaInvalida } from '#back/aplicacao/erros.ts'
 import { validarPeriodo } from '#back/dominio/calendario.ts'
 import { statusAtivos, tipos, TURNOS, UFS } from '#back/dominio/entidades.ts'

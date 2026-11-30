@@ -1,7 +1,7 @@
 import { montarContexto } from '#back/aplicacao/analise/contexto.ts'
 import { validarAnalise } from '#back/aplicacao/analise/validacao-analise.ts'
-import { montarDossie } from '#back/aplicacao/casos-de-uso/consultar-dossie.ts'
 import type { Dossie, Investigacao } from '#back/aplicacao/contratos.ts'
+import { montarDossie } from '#back/aplicacao/dossie.ts'
 import {
   CasoNaoEncontrado,
   FalhaInvestigacao,

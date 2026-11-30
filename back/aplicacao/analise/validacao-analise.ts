@@ -1,12 +1,7 @@
 import type { Fato, Investigacao } from '#back/aplicacao/contratos.ts'
 import { rotularFato, type ContextoAnalise } from '#back/aplicacao/analise/contexto.ts'
 import { resolverMensagem } from '#back/aplicacao/analise/rascunho.ts'
-
-export function objeto(valor: unknown): Record<string, unknown> | null {
-  return typeof valor === 'object' && valor !== null && !Array.isArray(valor)
-    ? (valor as Record<string, unknown>)
-    : null
-}
+import { objeto } from '#back/aplicacao/objeto.ts'
 
 function referencias<T extends { id: string }>(ids: unknown, origem: T[], max: number, min = 1): T[] | null {
   if (!Array.isArray(ids) || ids.length < min || ids.length > max || new Set(ids).size !== ids.length) return null

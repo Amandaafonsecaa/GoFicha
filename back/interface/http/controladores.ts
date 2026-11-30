@@ -1,7 +1,7 @@
 import type { ConsultaFila } from '#back/aplicacao/casos-de-uso/consultar-fila.ts'
-import type { ConsultaPadroes, RespostaPadroes } from '#back/aplicacao/casos-de-uso/consultar-padroes.ts'
+import type { ConsultaPadroes } from '#back/aplicacao/casos-de-uso/consultar-padroes.ts'
 import type { EntradaInvestigacao } from '#back/aplicacao/casos-de-uso/investigar-caso.ts'
-import type { Dossie, Fila, Investigacao } from '#back/aplicacao/contratos.ts'
+import type { Dossie, Fila, Investigacao, Padroes } from '#back/aplicacao/contratos.ts'
 import { ConsultaInvalida } from '#back/aplicacao/erros.ts'
 import { lerConsultaFila, lerConsultaPadroes, lerCorpoInvestigacao } from '#back/interface/http/consultas.ts'
 import { json, respostaDeErro } from '#back/interface/http/respostas.ts'
@@ -25,7 +25,7 @@ async function corpoDe(request: Request): Promise<unknown> {
 export function criarControladores(casos: {
   consultarFila: (consulta: ConsultaFila) => Promise<Fila>
   consultarDossie: (casoId: string) => Promise<Dossie>
-  consultarPadroes: (consulta: ConsultaPadroes) => Promise<RespostaPadroes>
+  consultarPadroes: (consulta: ConsultaPadroes) => Promise<Padroes>
   investigarCaso: (entrada: EntradaInvestigacao) => Promise<Investigacao>
 }) {
   return {

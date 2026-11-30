@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { montarDossie } from '#back/aplicacao/casos-de-uso/consultar-dossie.ts'
 import { criarInvestigarCaso } from '#back/aplicacao/casos-de-uso/investigar-caso.ts'
+import { montarDossie } from '#back/aplicacao/dossie.ts'
 import { FalhaInvestigacao } from '#back/aplicacao/erros.ts'
 import { CAPACIDADE_PADRAO } from '#back/dominio/priorizacao.ts'
 import { snapshotFicticio as snapshotDemo } from '#back/infraestrutura/snapshot/snapshot-ficticio.ts'

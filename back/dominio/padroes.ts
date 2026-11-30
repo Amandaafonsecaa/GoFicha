@@ -27,7 +27,30 @@ export function valorDimensao(pedido: Pedido, dimensao: Dimensao) {
   return pedido[dimensao]
 }
 
-export function calcularConcentracao(snapshot: Snapshot, consulta: ConsultaPadroes) {
+/** Estatística de um grupo da dimensão; o risco fica em centavos, como no restante do domínio. */
+export interface GrupoConcentracao {
+  valor: string
+  contagem: number
+  participacao: number
+  participacaoBase: number | null
+  diferencaPp: number | null
+  esperado: number | null
+  razao: number | null
+  /** `null` quando a base é pequena demais para comparar. */
+  concentracao: boolean | null
+  riscoCentavos: number
+}
+
+export interface Concentracao {
+  totalElegivel: number
+  semInformacao: number
+  totalBase: number
+  /** Ordenados por contagem decrescente e, no empate, por valor. */
+  grupos: GrupoConcentracao[]
+}
+
+/** Concentração dos casos do tipo consultado por valor da dimensão, comparada às demais exceções. */
+export function calcularConcentracao(snapshot: Snapshot, consulta: ConsultaPadroes): Concentracao {
   const { dimensao, tipo, marca, inicio, fim } = consulta
   const base = new Map<string, number>()
   const alvo = new Map<string, { contagem: number; riscoCentavos: number }>()
@@ -74,13 +97,6 @@ export function calcularConcentracao(snapshot: Snapshot, consulta: ConsultaPadro
       const atingiuDiferenca = 100 * (numeradorAlvo - numeradorBase) >= DIFERENCA_MINIMA_PP * totalElegivel * totalBase
       const concentracao =
         totalBase < MIN_CASOS_BASE ? null : contagem >= MIN_CASOS_GRUPO && (atingiuRazao || atingiuDiferenca)
-      const filtroFila = {
-        [dimensao]: valor,
-        ...(tipo === 'todos' ? {} : { tipo }),
-        ...(marca ? { marca } : {}),
-        ...(inicio ? { inicio } : {}),
-        ...(fim ? { fim } : {}),
-      }
       return {
         valor,
         contagem,
@@ -90,23 +106,12 @@ export function calcularConcentracao(snapshot: Snapshot, consulta: ConsultaPadro
         esperado,
         razao,
         concentracao,
-        riscoEstimadoTotal: riscoCentavos / 100,
-        filtroFila,
+        riscoCentavos,
       }
     })
     .sort((a, b) => b.contagem - a.contagem || a.valor.localeCompare(b.valor))
 
-  return {
-    snapshotId: snapshot.snapshotId,
-    dataReferencia: snapshot.dataReferencia,
-    simulado: snapshot.simulado,
-    ...consulta,
-    unidade: 'casos',
-    totalElegivel,
-    semInformacao,
-    totalBase,
-    grupos,
-  }
+  return { totalElegivel, semInformacao, totalBase, grupos }
 }
 
 const dimensoesPorTipo: Partial<Record<string, readonly Dimensao[]>> = {

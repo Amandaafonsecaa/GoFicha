@@ -1,69 +1,24 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { Snapshot } from '#back/dominio/entidades.ts'
-import { calcularConcentracao, type Dimensao } from '#back/dominio/padroes.ts'
+import { calcularConcentracao } from '#back/dominio/padroes.ts'
+import { avaliarPedido } from '#back/dominio/risco.ts'
 import { fixture } from '#back/testes/apoio/fixture-padroes.ts'
 
-const consultar = (snapshot: Snapshot, tipo = 'item_faltante', dimensao = 'cd') =>
-  calcularConcentracao(snapshot, { dimensao: dimensao as Dimensao, tipo })
-
-test('diferença em pontos percentuais sinaliza concentração mesmo abaixo da razão mínima', () => {
-  const { grupos } = consultar(fixture(30, 40, 20, 40))
-  const { riscoEstimadoTotal, filtroFila, ...sinal } = grupos[0]
-  assert.ok(riscoEstimadoTotal > 0)
-  assert.deepEqual(filtroFila, { cd: 'CD-A', tipo: 'item_faltante' })
-  assert.deepEqual(sinal, {
-    valor: 'CD-A',
-    contagem: 30,
-    participacao: 0.75,
-    participacaoBase: 0.5,
-    esperado: 20,
-    razao: 1.5,
-    diferencaPp: 25,
-    concentracao: true,
-  })
-  assert.equal(grupos[1].concentracao, false)
-  assert.equal(consultar(fixture(28, 40, 20, 40)).grupos[0].concentracao, true)
-})
-
-test('razão sinaliza concentração mesmo com diferença em pontos percentuais pequena', () => {
-  const grupo = consultar(fixture(20, 100, 5, 100)).grupos.find(grupo => grupo.valor === 'CD-A')!
-  assert.equal(grupo.razao, 4)
-  assert.ok(grupo.diferencaPp! < 20)
-  assert.equal(grupo.concentracao, true)
-})
-
-test('diferença pequena e amostra pequena não sinalizam concentração', () => {
-  for (const dados of [fixture(21, 40, 20, 40), fixture(19, 20, 5, 40)]) {
-    assert.equal(consultar(dados).grupos[0].concentracao, false)
-  }
-  assert.equal(consultar(fixture(30, 40, 2, 19)).grupos[0].concentracao, null)
-})
-
-test('participação zero na base permite comparar a diferença sem calcular razão', () => {
-  const grupo = consultar(fixture(20, 40, 0, 40)).grupos[0]
-  assert.equal(grupo.participacaoBase, 0)
-  assert.equal(grupo.razao, null)
-  assert.equal(grupo.diferencaPp, 50)
-  assert.equal(grupo.concentracao, true)
-})
-
-test('CD e turno com todos os tipos é descritivo e com tipo usa a heurística', () => {
+test('concentração do domínio devolve só estatística, com risco em centavos e sem envelope HTTP', () => {
   const dados = fixture(30, 40, 20, 40)
-  const descritivo = consultar(dados, 'todos', 'cd_turno')
-  assert.equal(descritivo.totalElegivel, 80)
-  const { riscoEstimadoTotal, filtroFila, ...grupo } = descritivo.grupos[0]
-  assert.ok(riscoEstimadoTotal > 0)
-  assert.deepEqual(filtroFila, { cd_turno: 'CD-A · manhã' })
-  assert.deepEqual(grupo, {
-    valor: 'CD-A · manhã',
-    contagem: 50,
-    participacao: 0.625,
-    participacaoBase: null,
-    esperado: null,
-    razao: null,
-    diferencaPp: null,
-    concentracao: null,
-  })
-  assert.equal(consultar(dados, 'item_faltante', 'cd_turno').grupos[0].concentracao, true)
+  const resultado = calcularConcentracao(dados, { dimensao: 'cd', tipo: 'item_faltante' })
+  assert.deepEqual(Object.keys(resultado).sort(), ['grupos', 'semInformacao', 'totalBase', 'totalElegivel'])
+  assert.deepEqual(
+    { totalElegivel: resultado.totalElegivel, semInformacao: resultado.semInformacao, totalBase: resultado.totalBase },
+    { totalElegivel: 40, semInformacao: 0, totalBase: 40 },
+  )
+  const [grupo] = resultado.grupos
+  assert.equal(grupo.valor, 'CD-A')
+  assert.ok(!('filtroFila' in grupo) && !('riscoEstimadoTotal' in grupo))
+  const esperado = dados.pedidos
+    .filter(pedido => pedido.cd === 'CD-A' && pedido.casos[0].tipo === 'item_faltante')
+    .reduce((soma, pedido) => soma + avaliarPedido(pedido, dados).riscoCentavos, 0)
+  assert.ok(esperado > 0)
+  assert.equal(grupo.riscoCentavos, esperado)
+  assert.ok(Number.isInteger(grupo.riscoCentavos))
 })

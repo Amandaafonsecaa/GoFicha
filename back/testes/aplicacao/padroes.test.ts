@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { montarDossie } from '#back/aplicacao/casos-de-uso/consultar-dossie.ts'
+import { montarDossie } from '#back/aplicacao/dossie.ts'
+import { montarPadroes } from '#back/aplicacao/padroes.ts'
 import type { Snapshot } from '#back/dominio/entidades.ts'
-import { calcularConcentracao } from '#back/dominio/padroes.ts'
 import { CAPACIDADE_PADRAO } from '#back/dominio/priorizacao.ts'
 import { lerConsultaFila, lerConsultaPadroes } from '#back/interface/http/consultas.ts'
 import { fixture } from '#back/testes/apoio/fixture-padroes.ts'
@@ -17,7 +17,7 @@ const consultarFila = async (snapshot: Snapshot, filtros: Record<string, string>
   ).json()
 
 const consultar = (snapshot: Snapshot, tipo = 'item_faltante', dimensao = 'cd') =>
-  calcularConcentracao(snapshot, lerConsultaPadroes(new URLSearchParams({ dimensao, tipo })))
+  montarPadroes(snapshot, lerConsultaPadroes(new URLSearchParams({ dimensao, tipo })))
 
 test('dossiê de item faltante inclui brinde e só um recorte de separação, mesmo com sinal de máquina', async () => {
   const dados = fixture(30, 40, 20, 40)
@@ -123,7 +123,7 @@ test('Filtros do painel usam a abertura do caso e preservam o ranking global', a
         fim: '2026-01-10',
       }),
     )
-    const grupo = calcularConcentracao(dados, consulta).grupos[0]
+    const grupo = montarPadroes(dados, consulta).grupos[0]
     const recorte = await consultarFila(dados, grupo.filtroFila)
     assert.equal(recorte.totalElegivel, 1)
     assert.deepEqual(recorte.fichas, [global])

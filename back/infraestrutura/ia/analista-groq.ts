@@ -1,15 +1,7 @@
-import { objeto } from '#back/aplicacao/analise/validacao-analise.ts'
 import { FalhaInvestigacao } from '#back/aplicacao/erros.ts'
+import { objeto } from '#back/aplicacao/objeto.ts'
 import type { AnalistaDeCaso } from '#back/aplicacao/portas.ts'
-
-export interface ConfiguracaoGroq {
-  /** Chave já aparada; `null` quando ausente. */
-  chaveGroq(): string | null
-  /** Modelo já aparado; `null` usa o modelo padrão. */
-  modeloGroq(): string | null
-  /** `GROQ_MODEL` sem tratamento (`null` só quando ausente): compõe a chave de cache como antes. */
-  modeloGroqBruto(): string | null
-}
+import type { ConfiguracaoGroq } from '#back/infraestrutura/ia/configuracao-groq.ts'
 
 const MODELO_PADRAO = 'openai/gpt-oss-20b'
 

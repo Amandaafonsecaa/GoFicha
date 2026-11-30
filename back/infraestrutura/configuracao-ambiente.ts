@@ -1,6 +1,6 @@
 import type { Configuracao } from '#back/aplicacao/portas.ts'
-import type { ConfiguracaoGroq } from '#back/infraestrutura/ia/analista-groq.ts'
 import { CAPACIDADE_PADRAO } from '#back/dominio/priorizacao.ts'
+import type { ConfiguracaoGroq } from '#back/infraestrutura/ia/configuracao-groq.ts'
 
 export function criarConfiguracaoAmbiente(ambiente: NodeJS.ProcessEnv = process.env): Configuracao & ConfiguracaoGroq {
   return {
