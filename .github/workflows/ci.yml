@@ -1,7 +1,9 @@
 name: CI
 
+# Push só nas branches de integração; nas demais, o pull_request já roda o CI (evita execução dupla).
 on:
   push:
+    branches: [main, develop]
   pull_request:
 
 permissions:
@@ -15,6 +17,7 @@ jobs:
   qualidade:
     name: Typecheck, lint, formatação, testes e build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

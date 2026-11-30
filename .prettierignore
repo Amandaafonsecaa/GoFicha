@@ -2,6 +2,5 @@
 node_modules
 docs/privado
 .goficha-local
-.superpowers
 package-lock.json
 back/testes/caracterizacao/respostas.json

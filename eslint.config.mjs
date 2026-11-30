@@ -103,5 +103,5 @@ export default defineConfig([
       ),
     ],
   ),
-  globalIgnores(['.next/**', 'node_modules/**', 'next-env.d.ts', 'docs/**', '.goficha-local/**', '.superpowers/**']),
+  globalIgnores(['.next/**', 'node_modules/**', 'next-env.d.ts', 'docs/**', '.goficha-local/**']),
 ])
