@@ -1,0 +1,113 @@
+.pagina { display: grid; gap: 28px; }
+
+.rotulo { margin: 0 0 8px; font-size: 12px; color: var(--grafite); }
+
+.titulo {
+  font-size: clamp(36px, 6vw, 56px);
+  font-weight: 800;
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+
+.descricao { max-width: 60ch; margin: 12px 0 0; color: var(--grafite); }
+
+.cartao {
+  position: relative;
+  padding: 28px;
+  border-radius: 14px;
+  background: var(--papel);
+  color: var(--tinta);
+  max-width: 760px;
+}
+
+.cartaoTopo {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.subtitulo { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+.contexto { margin: 4px 0 0; font-size: 13px; color: var(--grafite-papel); }
+
+.carimbo {
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 2px solid var(--tinta);
+  border-radius: 4px;
+  background: var(--fita);
+  transform: rotate(-4deg);
+}
+
+.achado { margin: 20px 0 0; font-size: 16px; }
+
+.barras {
+  display: grid;
+  gap: 10px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.barras li {
+  display: grid;
+  grid-template-columns: 72px 1fr 150px;
+  align-items: center;
+  gap: 14px;
+}
+
+.nomeGrupo { font-size: 13px; }
+
+.trilho {
+  height: 14px;
+  border-radius: 3px;
+  background: rgb(21 21 21 / 8%);
+  overflow: hidden;
+}
+
+.barra {
+  display: block;
+  height: 100%;
+  background: #8f8c85;
+  transform-origin: left;
+  animation: crescer 520ms var(--curva) both;
+}
+
+.barras li[data-concentracao] .barra { background: var(--tinta); box-shadow: inset 0 -4px 0 var(--fita); }
+.barras li[data-concentracao] .nomeGrupo { font-weight: 600; }
+
+@keyframes crescer { from { transform: scaleX(0); } }
+
+.numeros { font-size: 13px; color: var(--grafite-papel); }
+.numeros strong { color: var(--tinta); }
+
+.nota {
+  margin: 20px 0 0;
+  padding-top: 14px;
+  border-top: 1px dashed rgb(21 21 21 / 25%);
+  font-size: 13px;
+  color: var(--grafite-papel);
+}
+
+.acao {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 16px;
+  padding: 0 16px;
+  border-radius: var(--raio);
+  background: var(--tinta);
+  color: var(--papel-claro);
+  font-weight: 600;
+  text-decoration: none;
+  transition: transform var(--rapido) var(--curva);
+}
+.acao:hover { transform: translateX(3px); }
+
+@media (max-width: 640px) {
+  .cartao { padding: 20px 16px; }
+  .barras li { grid-template-columns: 64px 1fr; }
+  .numeros { grid-column: 2; }
+}

@@ -1,0 +1,120 @@
+:root {
+  /* Proposta "Dossiê" — em avaliação */
+  --mesa: #1c1c1b;
+  --mesa-elevada: #242423;
+  --folha-escura: #2b2b2a;
+  --linha: #3a3a38;
+  --papel: #dcdad5;
+  --papel-claro: #f2f0eb;
+  --tinta: #151515;
+  --grafite: #a19e97;       /* texto secundário sobre a mesa (≈7:1) */
+  --grafite-papel: #5e5c57; /* texto secundário sobre papel (≈5,6:1) */
+  --texto: #ecebe7;
+  --fita: #d4bf5c;          /* único acento */
+  --fita-suave: rgb(212 191 92 / 14%);
+
+  --raio: 10px;
+  --raio-pequeno: 6px;
+  --largura: 1120px;
+  --navbar: 64px;
+
+  --rapido: 160ms;
+  --medio: 240ms;
+  --curva: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; }
+
+body {
+  min-height: 100dvh;
+  background: var(--mesa);
+  color: var(--texto);
+  font-family: var(--fonte-texto), system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* grão sutil da mesa */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  z-index: 0;
+}
+
+.conteudo {
+  position: relative;
+  z-index: 1;
+  max-width: var(--largura);
+  margin: 0 auto;
+  padding: 32px 24px 96px;
+}
+
+@media (max-width: 640px) {
+  .conteudo { padding: 20px 16px 88px; }
+}
+
+h1, h2, h3 { font-family: var(--fonte-titulo), var(--fonte-texto), sans-serif; margin: 0; }
+
+a { color: inherit; }
+
+button, input, select { font: inherit; color: inherit; }
+
+:focus-visible {
+  outline: 2px solid var(--fita);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.mono {
+  font-family: var(--fonte-mono), ui-monospace, monospace;
+  letter-spacing: 0.02em;
+}
+
+.pular {
+  position: absolute;
+  left: 16px;
+  top: -48px;
+  z-index: 100;
+  padding: 8px 12px;
+  background: var(--fita);
+  color: var(--tinta);
+  border-radius: var(--raio-pequeno);
+}
+.pular:focus { top: 12px; }
+
+.faixa {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 6px;
+  background: var(--fita);
+  z-index: 5;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}

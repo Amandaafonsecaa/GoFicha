@@ -1,0 +1,115 @@
+.barra {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: rgb(28 28 27 / 88%);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--linha);
+}
+
+.interno {
+  max-width: var(--largura);
+  height: var(--navbar);
+  margin: 0 auto;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.marca {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  text-decoration: none;
+  position: relative;
+  padding-left: 18px;
+  min-height: 44px;
+  align-items: center;
+}
+
+/* aba de ficha ao lado da marca */
+.aba {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 10px;
+  height: 18px;
+  margin-top: -9px;
+  background: var(--fita);
+  border-radius: 3px 3px 1px 1px;
+}
+
+.nome {
+  font-family: var(--fonte-titulo), sans-serif;
+  font-weight: 800;
+  font-size: 20px;
+  letter-spacing: -0.03em;
+}
+
+.sub {
+  color: var(--grafite);
+  font-size: 13px;
+}
+
+.nav { margin-left: auto; }
+
+.lista {
+  --largura-item: 104px;
+  position: relative;
+  display: flex;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--mesa-elevada);
+  border: 1px solid var(--linha);
+  border-radius: 999px;
+}
+
+.indicador {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: var(--largura-item);
+  border-radius: 999px;
+  background: var(--papel);
+  transform: translateX(calc(var(--ativo) * var(--largura-item)));
+  transition: transform var(--medio) var(--curva);
+}
+
+.item {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--largura-item);
+  min-height: 40px;
+  border-radius: 999px;
+  text-decoration: none;
+  font-weight: 600;
+  color: var(--grafite);
+  transition: color var(--rapido) ease;
+}
+
+.item:hover { color: var(--texto); }
+
+.item[data-ativo] { color: var(--tinta); }
+
+.selo {
+  font-size: 11px;
+  padding: 4px 8px;
+  border: 1px dashed var(--grafite);
+  border-radius: 4px;
+  color: var(--grafite);
+  white-space: nowrap;
+}
+
+@media (max-width: 860px) {
+  .sub { display: none; }
+}
+
+@media (max-width: 560px) {
+  .interno { padding: 0 16px; gap: 12px; }
+  .lista { --largura-item: 84px; }
+  .selo { display: none; }
+}
