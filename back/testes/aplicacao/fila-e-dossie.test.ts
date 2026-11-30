@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { consultarDossie } from '../lib/operacoes/dossie.ts'
-import { responderDossie, responderFila } from '../lib/operacoes/http.ts'
+import { montarDossie } from '#back/aplicacao/casos-de-uso/consultar-dossie.ts'
+import { CAPACIDADE_PADRAO } from '#back/dominio/priorizacao.ts'
 import { calcularRisco, probabilidadeCancelamento } from '#back/dominio/risco.ts'
-
+import { montarControladores } from '#back/testes/apoio/controladores.ts'
 import { linha, snapshotDe } from '#back/testes/apoio/csv-operacoes.ts'
 
 test('custos arredondam em centavos; atraso histórico e frete ausente são tratados', () => {
@@ -19,7 +19,7 @@ test('custos arredondam em centavos; atraso histórico e frete ausente são trat
   assert.equal(historico.nota.parcelas[0].valor, 0)
   assert.equal(historico.riscoCentavos, 3833)
   const snapshot = snapshotDe([linha('PED-2', 'aberta', 'extravio', '2026-01-12')])
-  const dossie = consultarDossie(snapshot, snapshot.pedidos[0].casos[0].id)!
+  const dossie = montarDossie(snapshot, snapshot.pedidos[0].casos[0].id, CAPACIDADE_PADRAO)!
   assert.equal(dossie.diasUteisAtraso, 3)
   assert.equal(dossie.situacaoPrazo, 'atrasado')
   const [semFrete] = snapshotDe([linha('PED-1')], '').pedidos
@@ -30,7 +30,7 @@ test('fila e dossiê expõem capacidade, filtros, cursor estável e erros tipado
   const linhas = Array.from({ length: 152 }, (_, i) => linha(`PED-${String(i).padStart(3, '0')}`))
   const snapshot = snapshotDe([...linhas, linha('PED-000', 'em_analise')])
   const carregar = async () => snapshot
-  const fila = (query = '') => responderFila(new Request(`http://local/api/fila${query}`), carregar)
+  const fila = (query = '') => montarControladores({ carregar }).fila(new Request(`http://local/api/fila${query}`))
   const completa = await (await fila()).json()
   assert.equal(completa.totalElegivel, 152)
   assert.equal(completa.fichas.filter((ficha: { dentroCapacidade: boolean }) => ficha.dentroCapacidade).length, 120)
@@ -54,9 +54,9 @@ test('fila e dossiê expõem capacidade, filtros, cursor estável e erros tipado
     assert.deepEqual(vazia.contribuicaoRecorte.prioridade, { quantidade: 0, risco: 0 })
   }
   assert.equal((await (await fila('?status=divergente')).json()).totalElegivel, 1)
-  assert.equal((await responderDossie(primeira.fichas[0].id, carregar)).status, 200)
-  assert.equal((await responderDossie('inexistente', carregar)).status, 404)
-  assert.equal((await responderDossie('inexistente', async () => null)).status, 503)
+  assert.equal((await montarControladores({ carregar }).dossie(primeira.fichas[0].id)).status, 200)
+  assert.equal((await montarControladores({ carregar }).dossie('inexistente')).status, 404)
+  assert.equal((await montarControladores({ carregar: async () => null }).dossie('inexistente')).status, 503)
 })
 
 test('um caso de maior risco ultrapassa o corte da chegada na prioridade', async () => {
@@ -65,7 +65,7 @@ test('um caso de maior risco ultrapassa o corte da chegada na prioridade', async
   const snapshot = snapshotDe(linhas)
   const carregar = async () => snapshot
   const fila = async (ordem: string) =>
-    (await responderFila(new Request(`http://local/api/fila?ordem=${ordem}`), carregar)).json()
+    (await montarControladores({ carregar }).fila(new Request(`http://local/api/fila?ordem=${ordem}`))).json()
   const chegada = await fila('chegada')
   const prioridade = await fila('prioridade')
   assert.equal(prioridade.riscoCobertoPrioridade - prioridade.riscoCobertoChegada, 55)
@@ -76,9 +76,8 @@ test('um caso de maior risco ultrapassa o corte da chegada na prioridade', async
   assert.equal(chegada.fichas[120].dentroCapacidade, false)
 
   for (const ordem of ['prioridade', 'chegada']) {
-    const resposta = await responderFila(
+    const resposta = await montarControladores({ carregar }).fila(
       new Request(`http://local/api/fila?ordem=${ordem}&busca=PED-120&limite=1`),
-      carregar,
     )
     const recorte = await resposta.json()
     assert.equal(recorte.totalGlobal, 121)
@@ -86,7 +85,7 @@ test('um caso de maior risco ultrapassa o corte da chegada na prioridade', async
     assert.equal(recorte.riscoCobertoPrioridade, prioridade.riscoCobertoPrioridade)
     assert.equal(recorte.riscoCobertoChegada, prioridade.riscoCobertoChegada)
     const [ficha] = recorte.fichas
-    const detalhe = await (await responderDossie(ficha.id, carregar)).json()
+    const detalhe = await (await montarControladores({ carregar }).dossie(ficha.id)).json()
     for (const campo of [
       'posicaoPrioridade',
       'posicaoChegada',
@@ -107,7 +106,9 @@ test('um caso de maior risco ultrapassa o corte da chegada na prioridade', async
 })
 
 test('snapshot válido sem pedidos retorna fila vazia e coberturas zeradas', async () => {
-  const resposta = await responderFila(new Request('http://local/api/fila'), async () => snapshotDe([]))
+  const resposta = await montarControladores({ carregar: async () => snapshotDe([]) }).fila(
+    new Request('http://local/api/fila'),
+  )
   assert.equal(resposta.status, 200)
   const fila = await resposta.json()
   assert.deepEqual(fila.fichas, [])
@@ -126,7 +127,11 @@ test('capacidade configurada vale para o ranking, o dossiê e as duas coberturas
   delete process.env.GOFICHA_CAPACIDADE_DIA
   const snapshot = snapshotDe([linha('PED-1'), linha('PED-2').replace('100.03', '200.03')])
   const fila = async (ordem: string) =>
-    (await responderFila(new Request(`http://local/api/fila?ordem=${ordem}`), async () => snapshot)).json()
+    (
+      await montarControladores({ carregar: async () => snapshot }).fila(
+        new Request(`http://local/api/fila?ordem=${ordem}`),
+      )
+    ).json()
   const padrao = await fila('prioridade')
   assert.equal(padrao.capacidadeDia, 120)
   assert.ok(padrao.fichas.every((item: { dentroCapacidade: boolean }) => item.dentroCapacidade))
@@ -146,7 +151,9 @@ test('capacidade configurada vale para o ranking, o dossiê e as duas coberturas
   )
   assert.equal(prioridade.riscoCobertoPrioridade, prioridade.fichas[0].riscoEstimado)
   assert.equal(prioridade.riscoCobertoChegada, chegada.fichas[0].riscoEstimado)
-  const detalhe = consultarDossie(snapshot, prioridade.fichas[0].id)!
+  const detalhe = await (
+    await montarControladores({ carregar: async () => snapshot }).dossie(prioridade.fichas[0].id)
+  ).json()
   assert.equal(detalhe.dentroCapacidadePrioridade, true)
   assert.equal(detalhe.dentroCapacidadeChegada, false)
 

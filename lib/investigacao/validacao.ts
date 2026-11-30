@@ -1,4 +1,4 @@
-import type { Fato, Investigacao } from '../contratos.ts'
+import type { Fato, Investigacao } from '#back/aplicacao/contratos.ts'
 import { rotularFato, type Contexto } from './contexto.ts'
 import { resolverMensagem } from './rascunho.ts'
 

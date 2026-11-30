@@ -1,5 +1,5 @@
 import { acoesAplicaveis } from '#back/dominio/acoes.ts'
-import type { Dossie, Fato } from '../contratos.ts'
+import type { Dossie, Fato } from '#back/aplicacao/contratos.ts'
 import { prepararComunicacao } from './rascunho.ts'
 
 const rotulos: Record<string, string> = {

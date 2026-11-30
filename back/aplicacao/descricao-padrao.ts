@@ -1,29 +1,4 @@
-import { validarPeriodo } from '#back/dominio/calendario.ts'
-import { tipos } from '#back/dominio/entidades.ts'
-import { calcularConcentracao, dimensoes, padroesDoPedido, type Dimensao } from '#back/dominio/padroes.ts'
-
-export function lerConsultaPadroes(params: URLSearchParams) {
-  const aceitos = ['dimensao', 'tipo', 'marca', 'inicio', 'fim']
-  const preenchidos = new URLSearchParams()
-  for (const [chave, bruto] of params) {
-    const valor = bruto.trim()
-    if (!aceitos.includes(chave) || valor.length > 100 || (valor && preenchidos.has(chave))) {
-      throw new Error('Parâmetro de padrões inválido')
-    }
-    if (valor) preenchidos.set(chave, valor)
-  }
-  const dimensao = (preenchidos.get('dimensao') ?? 'maquina') as Dimensao
-  const tipo = preenchidos.get('tipo') ?? 'falha_personalizacao'
-  const marca = preenchidos.get('marca')
-  const inicio = preenchidos.get('inicio')
-  const fim = preenchidos.get('fim')
-  if (!dimensoes.includes(dimensao) || (tipo !== 'todos' && !tipos.includes(tipo)))
-    throw new Error('Dimensão ou tipo inválido')
-  validarPeriodo(inicio, fim)
-  return { dimensao, tipo, marca, inicio, fim }
-}
-
-export const consultarPadroes = calcularConcentracao
+import type { Dimensao, padroesDoPedido } from '#back/dominio/padroes.ts'
 
 const rotulosDimensao: Partial<Record<Dimensao, string>> = {
   maquina: 'Máquina',

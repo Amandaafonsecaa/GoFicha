@@ -1,4 +1,4 @@
-import type { Acao, Dossie } from '../contratos.ts'
+import type { Acao, Dossie } from '#back/aplicacao/contratos.ts'
 
 const acoesComComunicacao = {
   contatar_cliente: {

@@ -1,13 +1,19 @@
-import type { Dossie, Fato, Marco } from '../contratos.ts'
-import { classificar, exibirCaso } from './fila.ts'
-import { padroesDoPedido } from '#back/dominio/padroes.ts'
-import { descreverPadrao } from './padroes.ts'
+import type { Dossie, Fato, Marco } from '#back/aplicacao/contratos.ts'
+import { descreverPadrao } from '#back/aplicacao/descricao-padrao.ts'
+import { CasoNaoEncontrado, SnapshotIndisponivel } from '#back/aplicacao/erros.ts'
+import { exibirCaso, paraFichaResumo } from '#back/aplicacao/mapeadores.ts'
+import type { Configuracao, RepositorioSnapshot } from '#back/aplicacao/portas.ts'
 import type { Snapshot } from '#back/dominio/entidades.ts'
+import { padroesDoPedido } from '#back/dominio/padroes.ts'
+import { classificar } from '#back/dominio/priorizacao.ts'
 
-export function consultarDossie(snapshot: Snapshot, id: string): Dossie | null {
-  const item = classificar(snapshot).itens.find(({ pedido }) => pedido.casos.some(caso => caso.id === id))
+export function montarDossie(snapshot: Snapshot, id: string, capacidadeDia: number): Dossie | null {
+  const item = classificar(snapshot, capacidadeDia).itens.find(({ pedido }) =>
+    pedido.casos.some(caso => caso.id === id),
+  )
   if (!item) return null
-  const { pedido, ficha, prazo, nota, custoAcaoAusente } = item
+  const { pedido, prazo, nota, custoAcaoAusente } = item
+  const ficha = paraFichaResumo(item, capacidadeDia)
   const caso = pedido.casos.find(caso => caso.id === id)!
   const marcos: Marco[] = []
   const fatos: Fato[] = []
@@ -75,5 +81,15 @@ export function consultarDossie(snapshot: Snapshot, id: string): Dossie | null {
     fatos,
     lacunas,
     notaDeCusto: nota,
+  }
+}
+
+export function criarConsultarDossie(deps: { repositorio: RepositorioSnapshot; configuracao: Configuracao }) {
+  return async function consultarDossie(casoId: string): Promise<Dossie> {
+    const snapshot = await deps.repositorio.carregar()
+    if (!snapshot) throw new SnapshotIndisponivel()
+    const dossie = montarDossie(snapshot, casoId, deps.configuracao.capacidadeDia())
+    if (!dossie) throw new CasoNaoEncontrado()
+    return dossie
   }
 }

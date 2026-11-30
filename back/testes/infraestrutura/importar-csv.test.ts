@@ -5,7 +5,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
-import { consultarDossie } from '../../../lib/operacoes/dossie.ts'
+import { montarDossie } from '#back/aplicacao/casos-de-uso/consultar-dossie.ts'
+import { CAPACIDADE_PADRAO } from '#back/dominio/priorizacao.ts'
 import { lerCsv } from '#back/infraestrutura/snapshot/leitor-csv.ts'
 import { criarSnapshot } from '#back/infraestrutura/snapshot/importar-csv.ts'
 import { config, csvs, linha, snapshotDe } from '#back/testes/apoio/csv-operacoes.ts'
@@ -50,7 +51,7 @@ test('identidade e versão são estáveis com a reordenação; exceções distin
   assert.equal(pedido.casos.length, 2)
   const extravio = pedido.casos.find(caso => caso.tipo === 'extravio')!
   assert.deepEqual(extravio.status, ['aberta', 'em_analise'])
-  const dossie = consultarDossie(snapshot, extravio.id)!
+  const dossie = montarDossie(snapshot, extravio.id, CAPACIDADE_PADRAO)!
   assert.equal(dossie.status, 'divergente')
   assert.equal(dossie.marcos.filter(marco => marco.tipo === 'abertura_excecao').length, 2)
   const abertura = dossie.fatos.find(fato => fato.fonte.endsWith('data_abertura_excecao'))!

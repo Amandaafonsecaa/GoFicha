@@ -1,6 +1,6 @@
 // Dados FICTÍCIOS só para avaliar a interface. Não vêm da API nem dos dados do desafio.
-// O formato segue os nomes de lib/contratos.ts para facilitar a troca pela API no próximo bloco.
-import type { FichaResumo } from '../contratos.ts'
+// O formato segue os nomes de back/aplicacao/contratos.ts para facilitar a troca pela API no próximo bloco.
+import type { FichaResumo } from '#back/aplicacao/contratos.ts'
 
 export type PedidoFicticio = Pick<
   FichaResumo,

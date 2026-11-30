@@ -1,9 +1,8 @@
+import { montarDossie } from '#back/aplicacao/casos-de-uso/consultar-dossie.ts'
+import { criarConfiguracaoAmbiente } from '#back/infraestrutura/configuracao-ambiente.ts'
 import { criarRepositorioSnapshot } from '#back/infraestrutura/snapshot/repositorio-snapshot.ts'
 import { criarInvestigador, LimiteInvestigacao } from '../investigacao/servico.ts'
 import { objeto } from '../investigacao/validacao.ts'
-import { consultarFila, CursorInvalido, lerConsulta } from './fila.ts'
-import { consultarPadroes, lerConsultaPadroes } from './padroes.ts'
-import { consultarDossie } from './dossie.ts'
 
 const carregarSnapshot = () => criarRepositorioSnapshot().carregar()
 
@@ -13,30 +12,6 @@ function json(corpo: unknown, status = 200) {
 
 function erro(status: number, codigo: string, mensagem: string) {
   return json({ erro: { codigo, mensagem } }, status)
-}
-
-export async function responderFila(request: Request, carregar = carregarSnapshot) {
-  let consulta
-  try {
-    consulta = lerConsulta(new URL(request.url).searchParams)
-  } catch (falha) {
-    return erro(400, 'CONSULTA_INVALIDA', (falha as Error).message)
-  }
-  const snapshot = await carregar()
-  if (!snapshot) return erro(503, 'SNAPSHOT_INDISPONIVEL', 'Dados de Operações indisponíveis')
-  try {
-    return json(consultarFila(snapshot, consulta))
-  } catch (falha) {
-    if (falha instanceof CursorInvalido) return erro(400, 'CURSOR_INVALIDO', falha.message)
-    throw falha
-  }
-}
-
-export async function responderDossie(id: string, carregar = carregarSnapshot) {
-  const snapshot = await carregar()
-  if (!snapshot) return erro(503, 'SNAPSHOT_INDISPONIVEL', 'Dados de Operações indisponíveis')
-  const dossie = consultarDossie(snapshot, id)
-  return dossie ? json(dossie) : erro(404, 'CASO_INEXISTENTE', 'Caso não encontrado')
 }
 
 const investigar = criarInvestigador()
@@ -66,7 +41,7 @@ export async function responderInvestigacao(
   if (!snapshot) return erro(503, 'SNAPSHOT_INDISPONIVEL', 'Dados de Operações indisponíveis')
   if (snapshot.snapshotId !== entrada.snapshotId)
     return erro(409, 'SNAPSHOT_DESATUALIZADO', 'Reabra o dossiê antes de investigar')
-  const dossie = consultarDossie(snapshot, id)
+  const dossie = montarDossie(snapshot, id, criarConfiguracaoAmbiente().capacidadeDia())
   if (!dossie) return erro(404, 'CASO_INEXISTENTE', 'Caso não encontrado')
   try {
     return json(await executar(dossie))
@@ -80,16 +55,4 @@ export async function responderInvestigacao(
       },
     )
   }
-}
-
-export async function responderPadroes(request: Request, carregar = carregarSnapshot) {
-  let consulta
-  try {
-    consulta = lerConsultaPadroes(new URL(request.url).searchParams)
-  } catch (falha) {
-    return erro(400, 'CONSULTA_INVALIDA', (falha as Error).message)
-  }
-  const snapshot = await carregar()
-  if (!snapshot) return erro(503, 'SNAPSHOT_INDISPONIVEL', 'Dados de Operações indisponíveis')
-  return json(consultarPadroes(snapshot, consulta))
 }

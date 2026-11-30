@@ -1,4 +1,4 @@
-import type { Dossie, Investigacao } from '../contratos.ts'
+import type { Dossie, Investigacao } from '#back/aplicacao/contratos.ts'
 import { montarContexto } from './contexto.ts'
 import { chamarGroq, FalhaInvestigacao, type Provedor } from './groq.ts'
 import { validarAnalise } from './validacao.ts'

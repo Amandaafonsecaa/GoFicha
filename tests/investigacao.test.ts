@@ -3,13 +3,15 @@ import { test } from 'node:test'
 import { criarInvestigador } from '../lib/investigacao/servico.ts'
 import { chamarGroq, FalhaInvestigacao, type Provedor } from '../lib/investigacao/groq.ts'
 import { snapshotFicticio as snapshotDemo } from '#back/infraestrutura/snapshot/snapshot-ficticio.ts'
-import { consultarDossie } from '../lib/operacoes/dossie.ts'
-import { responderDossie, responderFila, responderInvestigacao, responderPadroes } from '../lib/operacoes/http.ts'
+import { montarDossie } from '#back/aplicacao/casos-de-uso/consultar-dossie.ts'
+import { CAPACIDADE_PADRAO } from '#back/dominio/priorizacao.ts'
+import { montarControladores } from '#back/testes/apoio/controladores.ts'
+import { responderInvestigacao } from '../lib/operacoes/http.ts'
 
 const snapshot = snapshotDemo()
 const carregar = async () => snapshot
 const id = snapshot.pedidos[0].casos[0].id
-const dossie = consultarDossie(snapshot, id)!
+const dossie = montarDossie(snapshot, id, CAPACIDADE_PADRAO)!
 
 function selecao(contexto: Parameters<Provedor>[0]) {
   const marco = contexto.fatos.find(fato => fato.marcoId)!
@@ -170,7 +172,8 @@ test('demo reproduzível tem corte, status divergente e concentração por máqu
   assert.equal(snapshot.pedidos.length, 228)
   assert.ok(snapshot.pedidos.every(pedido => pedido.id.startsWith('DEMO-')))
   assert.ok(snapshot.pedidos.some(pedido => pedido.casos[0].status.length > 1))
-  const consultar = (query: string) => responderPadroes(new Request(`http://local/api/padroes${query}`), carregar)
+  const consultar = (query: string) =>
+    montarControladores({ carregar }).padroes(new Request(`http://local/api/padroes${query}`))
   const resposta = await consultar('?dimensao=maquina&tipo=falha_personalizacao')
   assert.equal(resposta.status, 200)
   const padroes = await resposta.json()
@@ -207,7 +210,7 @@ test('demo reproduzível tem corte, status divergente e concentração por máqu
 
 test('aceita pendências vazias e distingue registros, estimativas e padrões', async () => {
   const pedido = snapshot.pedidos.find(pedido => pedido.casos[0].tipo === 'falha_personalizacao')!
-  const caso = consultarDossie(snapshot, pedido.casos[0].id)!
+  const caso = montarDossie(snapshot, pedido.casos[0].id, CAPACIDADE_PADRAO)!
   const executar = criarInvestigador(async contexto => {
     const fatos = ['pedidos_excecao.data_pedido', 'regra.risco', 'padroes.maquina'].map(
       fonte => contexto.fatos.find(fato => fato.fonte === fonte)!.id,
@@ -279,9 +282,8 @@ test('ação interna dispensa mensagem e rascunho inválido preserva a investiga
 })
 
 test('demo de vazamento sinaliza o lote e leva a comparação ao dossiê', async () => {
-  const resposta = await responderPadroes(
+  const resposta = await montarControladores({ carregar }).padroes(
     new Request('http://local/api/padroes?dimensao=lote&tipo=vazamento_produto'),
-    carregar,
   )
   assert.equal(resposta.status, 200)
   const resultado = await resposta.json()
@@ -294,27 +296,28 @@ test('demo de vazamento sinaliza o lote e leva a comparação ao dossiê', async
   assert.equal(resultado.grupos.find((grupo: { valor: string }) => grupo.valor === 'LOTE-INDIGO').concentracao, false)
 
   const pedido = snapshot.pedidos.find(pedido => pedido.id === 'DEMO-181')!
-  const caso = consultarDossie(snapshot, pedido.casos[0].id)!
+  const caso = montarDossie(snapshot, pedido.casos[0].id, CAPACIDADE_PADRAO)!
   const fato = caso.fatos.find(fato => fato.fonte === 'padroes.lote')!
   assert.match(String(fato.valor), /LOTE-COBALTO.*20\/24.*6\/204.*80,39 p\.p\..*28,33×/)
 })
 
 test('fluxo de integração liga grupo, fila, dossiê, evidência, custo e rascunho', async () => {
   const painel = await (
-    await responderPadroes(
+    await montarControladores({ carregar }).padroes(
       new Request('http://local/api/padroes?dimensao=lote&tipo=vazamento_produto&inicio=2026-01-10&fim=2026-01-10'),
-      carregar,
     )
   ).json()
   const grupo = painel.grupos[0]
   assert.equal(grupo.valor, 'LOTE-COBALTO')
   const filtro = new URLSearchParams(grupo.filtroFila)
-  const fila = await (await responderFila(new Request(`http://local/api/fila?${filtro}`), carregar)).json()
+  const fila = await (
+    await montarControladores({ carregar }).fila(new Request(`http://local/api/fila?${filtro}`))
+  ).json()
   assert.equal(fila.totalElegivel, 20)
   const ficha = fila.fichas.find((item: { pedidoId: string }) => item.pedidoId === 'DEMO-181')
   assert.ok(ficha)
 
-  const detalhe = await (await responderDossie(ficha.id, carregar)).json()
+  const detalhe = await (await montarControladores({ carregar }).dossie(ficha.id)).json()
   assert.equal(detalhe.notaDeCusto.custoAcaoSugerida, null)
   const executar = criarInvestigador(async contexto => {
     const abertura = contexto.fatos.find(fato => fato.fonte === 'pedidos_excecao.data_abertura_excecao')!

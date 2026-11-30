@@ -2,10 +2,11 @@
 // Ao migrar o back, só os imports e a montagem mudam; nomes e chamadas ficam iguais.
 import { criarInvestigador } from '../../lib/investigacao/servico.ts'
 import type { Provedor } from '../../lib/investigacao/groq.ts'
-import { snapshotFicticio as snapshotDemo } from '#back/infraestrutura/snapshot/snapshot-ficticio.ts'
-import { responderDossie, responderFila, responderInvestigacao, responderPadroes } from '../../lib/operacoes/http.ts'
+import { snapshotFicticio } from '#back/infraestrutura/snapshot/snapshot-ficticio.ts'
+import { montarControladores } from '#back/testes/apoio/controladores.ts'
+import { responderInvestigacao } from '../../lib/operacoes/http.ts'
 
-const snapshot = snapshotDemo()
+const snapshot = snapshotFicticio()
 const carregar = async () => snapshot
 const semSnapshot = async () => null
 
@@ -23,8 +24,9 @@ const provedorFalso: Provedor = async contexto => {
   }
 }
 
-const fila = (query = '') => responderFila(new Request(`http://local/api/fila${query}`), carregar)
-const padroes = (query = '') => responderPadroes(new Request(`http://local/api/padroes${query}`), carregar)
+const fila = (query = '') => montarControladores({ carregar }).fila(new Request(`http://local/api/fila${query}`))
+const padroes = (query = '') =>
+  montarControladores({ carregar }).padroes(new Request(`http://local/api/padroes${query}`))
 const investigacao = (corpo: unknown) =>
   new Request('http://local/api/pedidos/caso/investigacao', { method: 'POST', body: JSON.stringify(corpo) })
 const casoDoPedido = (indice: number) => snapshot.pedidos[indice].casos[0].id
@@ -48,11 +50,14 @@ export const cenarios: { nome: string; executar: () => Promise<Response> }[] = [
     nome: 'dossie-primeiro',
     executar: async () => {
       const primeira = await (await fila()).json()
-      return responderDossie(primeira.fichas[0].id, carregar)
+      return montarControladores({ carregar }).dossie(primeira.fichas[0].id)
     },
   },
-  { nome: 'dossie-ausente', executar: () => responderDossie('inexistente', carregar) },
-  { nome: 'dossie-sem-snapshot', executar: () => responderDossie(casoDoPedido(0), semSnapshot) },
+  { nome: 'dossie-ausente', executar: () => montarControladores({ carregar }).dossie('inexistente') },
+  {
+    nome: 'dossie-sem-snapshot',
+    executar: () => montarControladores({ carregar: semSnapshot }).dossie(casoDoPedido(0)),
+  },
   { nome: 'padroes-padrao', executar: () => padroes() },
   { nome: 'padroes-lote', executar: () => padroes('?dimensao=lote&tipo=todos') },
   { nome: 'padroes-invalido', executar: () => padroes('?dimensao=xyz') },
