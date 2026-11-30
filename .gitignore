@@ -1,0 +1,8 @@
+/goficha-docs/
+/.goficha-local/
+/node_modules/
+/.next/
+/next-env.d.ts
+/.env*
+*.csv
+*.tsbuildinfo
