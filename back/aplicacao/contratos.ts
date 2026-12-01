@@ -89,6 +89,8 @@ export interface GrupoPadrao {
   valor: string
   contagem: number
   participacao: number
+  /** Casos dos demais tipos com este valor (numerador de `participacaoBase`). */
+  contagemBase: number
   participacaoBase: number | null
   diferencaPp: number | null
   esperado: number | null
@@ -113,6 +115,8 @@ export interface Padroes extends ContextoResposta {
   semInformacao: number
   totalBase: number
   grupos: GrupoPadrao[]
+  /** Casos de cada tipo no período e na marca consultados, sem recorte por dimensão; mais frequentes primeiro. */
+  frequenciaTipos: { tipo: string; casos: number }[]
 }
 
 /** Entrada do endpoint de investigação. */

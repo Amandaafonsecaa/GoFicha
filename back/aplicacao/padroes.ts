@@ -1,6 +1,11 @@
 import type { GrupoPadrao, Padroes } from '#back/aplicacao/contratos.ts'
 import type { Snapshot } from '#back/dominio/entidades.ts'
-import { calcularConcentracao, type ConsultaPadroes, type GrupoConcentracao } from '#back/dominio/padroes.ts'
+import {
+  calcularConcentracao,
+  contarCasosPorTipo,
+  type ConsultaPadroes,
+  type GrupoConcentracao,
+} from '#back/dominio/padroes.ts'
 
 /** Parâmetros de `/api/fila` que reproduzem o recorte do grupo: só os filtros informados na consulta. */
 function filtroFila(consulta: ConsultaPadroes, valor: string): Record<string, string> {
@@ -34,5 +39,6 @@ export function montarPadroes(snapshot: Snapshot, consulta: ConsultaPadroes): Pa
     unidade: 'casos',
     ...totais,
     grupos: grupos.map(grupo => paraGrupoPadrao(grupo, consulta)),
+    frequenciaTipos: contarCasosPorTipo(snapshot, consulta),
   }
 }

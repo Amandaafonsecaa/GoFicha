@@ -17124,6 +17124,7 @@
           "valor": "MAQ-A",
           "contagem": 24,
           "participacao": 1,
+          "contagemBase": 9,
           "participacaoBase": 0.09375,
           "diferencaPp": 90.625,
           "esperado": 2.25,
@@ -17134,6 +17135,24 @@
             "maquina": "MAQ-A",
             "tipo": "falha_personalizacao"
           }
+        }
+      ],
+      "frequenciaTipos": [
+        {
+          "tipo": "atraso_entrega",
+          "casos": 141
+        },
+        {
+          "tipo": "item_faltante",
+          "casos": 39
+        },
+        {
+          "tipo": "falha_personalizacao",
+          "casos": 24
+        },
+        {
+          "tipo": "vazamento_produto",
+          "casos": 24
         }
       ]
     }
@@ -17161,6 +17180,7 @@
           "valor": "LOTE-A",
           "contagem": 120,
           "participacao": 0.5263157894736842,
+          "contagemBase": 0,
           "participacaoBase": null,
           "diferencaPp": null,
           "esperado": null,
@@ -17175,6 +17195,7 @@
           "valor": "LOTE-B",
           "contagem": 60,
           "participacao": 0.2631578947368421,
+          "contagemBase": 0,
           "participacaoBase": null,
           "diferencaPp": null,
           "esperado": null,
@@ -17189,6 +17210,7 @@
           "valor": "LOTE-COBALTO",
           "contagem": 26,
           "participacao": 0.11403508771929824,
+          "contagemBase": 0,
           "participacaoBase": null,
           "diferencaPp": null,
           "esperado": null,
@@ -17203,6 +17225,7 @@
           "valor": "LOTE-INDIGO",
           "contagem": 22,
           "participacao": 0.09649122807017543,
+          "contagemBase": 0,
           "participacaoBase": null,
           "diferencaPp": null,
           "esperado": null,
@@ -17212,6 +17235,24 @@
           "filtroFila": {
             "lote": "LOTE-INDIGO"
           }
+        }
+      ],
+      "frequenciaTipos": [
+        {
+          "tipo": "atraso_entrega",
+          "casos": 141
+        },
+        {
+          "tipo": "item_faltante",
+          "casos": 39
+        },
+        {
+          "tipo": "falha_personalizacao",
+          "casos": 24
+        },
+        {
+          "tipo": "vazamento_produto",
+          "casos": 24
         }
       ]
     }
