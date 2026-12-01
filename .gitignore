@@ -7,3 +7,6 @@
 /.env*
 *.csv
 *.tsbuildinfo
+*.zip
+*.pdf
+.env*

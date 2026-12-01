@@ -1,0 +1,9 @@
+/docs/privado/
+/.goficha-local/
+/.superpowers/
+/.env*
+*.csv
+*.tsbuildinfo
+*.zip
+*.pdf
+.env*
