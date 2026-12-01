@@ -109,14 +109,16 @@ test('infraestrutura não depende da interface', () => {
   assert.deepEqual(erros, [])
 })
 
+const rotas = path.join('front', 'app')
+
 test('rotas do Next importam só a interface do back', () => {
-  const erros = violacoes(['app'], (_imp, camada) => camada !== null && camada !== 'interface')
+  const erros = violacoes([rotas], (_imp, camada) => camada !== null && camada !== 'interface')
   assert.deepEqual(erros, [])
 })
 
 test('front importa do back só tipos dos contratos', () => {
   const erros = violacoes(['front'], (imp, _camada, destino) => {
-    if (!destino?.startsWith('back/')) return false
+    if (imp.arquivo.startsWith(rotas + path.sep) || !destino?.startsWith('back/')) return false
     // Só `import type ...` vale: `import { type X }` é rejeitado de propósito, pois só a primeira forma garante
     // que a declaração inteira some do bundle do front.
     const soTipo = /^import\s+type\s/.test(imp.texto)

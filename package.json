@@ -3,9 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
+    "dev": "next dev front",
+    "build": "next build front",
+    "start": "next start front",
     "typecheck": "tsc --noEmit",
     "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"back/testes/**/*.test.ts\"",
     "importar": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON back/interface/cli/importar.ts",

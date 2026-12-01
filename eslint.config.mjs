@@ -7,11 +7,12 @@ const alias = caminho => `\\#back/${caminho}`
 
 const grupo = (group, alvo) => ({
   group,
-  message: `${alvo} (Clean Architecture, ver docs/arquitetura.md)`,
+  message: `${alvo} (regra de dependência entre camadas)`,
 })
 
-const restringir = (files, patterns) => ({
+const restringir = (files, patterns, ignores = []) => ({
   files,
+  ignores,
   rules: { 'no-restricted-imports': ['error', { patterns }] },
 })
 
@@ -19,6 +20,7 @@ export default defineConfig([
   ...nextVitals,
   ...nextTs,
   {
+    settings: { next: { rootDir: 'front/' } },
     rules: {
       // Variáveis com prefixo "_" são descartes intencionais (ex.: tirar um campo com rest).
       '@typescript-eslint/no-unused-vars': [
@@ -27,7 +29,7 @@ export default defineConfig([
       ],
     },
   },
-  // Regra de dependência (Clean Architecture, ver docs/arquitetura.md). Os globs são disjuntos:
+  // Regra de dependência entre camadas. Os globs são disjuntos:
   // num bloco posterior, `no-restricted-imports` substituiria as opções do anterior.
   restringir(
     ['back/dominio/**'],
@@ -63,7 +65,7 @@ export default defineConfig([
     [grupo([alias('interface/**'), '**/interface/**'], 'infraestrutura não pode depender da interface')],
   ),
   restringir(
-    ['app/**'],
+    ['front/app/**'],
     [
       grupo(
         [
@@ -74,7 +76,7 @@ export default defineConfig([
           '**/back/aplicacao/**',
           '**/back/infraestrutura/**',
         ],
-        'app só pode depender de back/interface',
+        'rotas e páginas só podem depender de back/interface',
       ),
     ],
   ),
@@ -102,6 +104,7 @@ export default defineConfig([
         'front só pode importar tipos de back/aplicacao/contratos.ts',
       ),
     ],
+    ['front/app/**'],
   ),
-  globalIgnores(['.next/**', 'node_modules/**', 'next-env.d.ts', 'docs/**', '.goficha-local/**']),
+  globalIgnores(['**/.next/**', 'node_modules/**', '**/next-env.d.ts', 'docs/**', '.goficha-local/**']),
 ])
