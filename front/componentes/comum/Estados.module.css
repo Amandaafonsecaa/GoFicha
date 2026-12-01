@@ -1,0 +1,51 @@
+.carregando {
+  padding: 24px 0;
+}
+
+.rotulo {
+  font-size: 12px;
+  color: var(--grafite);
+  margin: 0 0 14px;
+  text-transform: uppercase;
+}
+
+.esqueleto {
+  display: block;
+  height: 44px;
+  margin-bottom: 8px;
+  border-radius: var(--raio-pequeno);
+  background: linear-gradient(90deg, var(--mesa-elevada), var(--folha-escura), var(--mesa-elevada));
+  background-size: 200% 100%;
+  animation: brilho 1.4s linear infinite;
+}
+
+@keyframes brilho {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+.aviso {
+  display: flex;
+  gap: 18px;
+  align-items: flex-start;
+  padding: 24px;
+  border: 1px dashed var(--linha-forte);
+  border-radius: var(--raio);
+  background: var(--mesa-elevada);
+}
+
+.titulo {
+  margin: 0 0 4px;
+  font-family: var(--fonte-titulo), sans-serif;
+  font-weight: 600;
+  font-size: 17px;
+}
+
+.texto {
+  margin: 0 0 14px;
+  color: var(--grafite);
+}

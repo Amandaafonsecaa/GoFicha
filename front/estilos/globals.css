@@ -4,6 +4,7 @@
   --mesa-elevada: #242423;
   --folha-escura: #2b2b2a;
   --linha: #3a3a38;
+  --linha-forte: #4a4a47;
   --papel: #dcdad5;
   --papel-claro: #f2f0eb;
   --tinta: #151515;
@@ -12,6 +13,8 @@
   --texto: #ecebe7;
   --fita: #d4bf5c; /* único acento */
   --fita-suave: rgb(212 191 92 / 14%);
+  --fita-tinta: #8a7520; /* fita legível sobre papel */
+  --painel: #222221;
 
   --raio: 10px;
   --raio-pequeno: 6px;
@@ -129,6 +132,92 @@ select {
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+/* Ações compartilhadas */
+.botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--papel);
+  color: var(--tinta);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background var(--rapido) ease,
+    transform var(--rapido) var(--curva);
+}
+.botao:hover {
+  background: var(--papel-claro);
+}
+.botao:active {
+  transform: translateY(1px);
+}
+.botao[data-acento] {
+  background: var(--fita);
+}
+.botao[data-acento]:hover {
+  background: #e0cd70;
+}
+.botao:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+.botao-linha {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--linha-forte);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--texto);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color var(--rapido) ease;
+}
+.botao-linha:hover {
+  border-color: var(--grafite);
+}
+
+.rotulo-mono {
+  font-family: var(--fonte-mono), ui-monospace, monospace;
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--grafite);
+}
+
+.aviso-ficticio {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border: 1px dashed var(--grafite);
+  border-radius: 4px;
+  font-family: var(--fonte-mono), ui-monospace, monospace;
+  font-size: 11px;
+  color: var(--grafite);
+}
+
+@keyframes entrar {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
