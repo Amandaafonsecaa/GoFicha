@@ -11,6 +11,7 @@ import {
 } from '#front/formatacao.ts'
 import { rotuloTipo } from '#front/rotulos.ts'
 import estilos from './Landing.module.css'
+import { MovelArquivo } from './MovelArquivo.tsx'
 
 export interface DadosLanding {
   /** Fila global da demo (topo por prioridade); `null` se o snapshot não for fictício. */
@@ -369,13 +370,6 @@ function Caso({ dossie, padroes }: { dossie: Dossie; padroes: Padroes }) {
             </p>
           </li>
         </ol>
-
-        <div className={estilos.casoRodape}>
-          <Cta href={`/fila/${encodeURIComponent(dossie.id)}`}>Abrir este caso na GoFicha</Cta>
-          <p>
-            Na aplicação, busque <span className="mono">{dossie.pedidoId}</span> na Fila ou abra o lote em Padrões.
-          </p>
-        </div>
       </div>
     </section>
   )
@@ -385,26 +379,19 @@ function Convite() {
   return (
     <section className={estilos.convite} aria-labelledby="titulo-convite">
       <div className={estilos.conviteInterno}>
-        <div className={estilos.conviteArte} aria-hidden="true">
-          <Image
-            src="/fichinha/concluido.png"
-            alt=""
-            width={910}
-            height={720}
-            className={estilos.mascoteFinal}
-            sizes="240px"
-          />
-        </div>
         <div>
           <h2 id="titulo-convite" className={estilos.tituloSecao}>
-            A fila de hoje já está separada.
+            Abra um pedido. Investigue com o Fichinha.
           </h2>
           <p className={estilos.conviteTexto}>Entre sem login e abra o primeiro dossiê.</p>
-          <Cta variante="fita" />
+          <Cta variante="fita" href="/fila">
+            Abrir fila de pedidos
+          </Cta>
         </div>
+        <MovelArquivo />
       </div>
       <footer className={estilos.rodape}>
-        <span>GoFicha · projeto para o Desafio AI-First do Gogroup.</span>
+        <span>GoFicha</span>
         <span>Todos os pedidos exibidos são fictícios.</span>
       </footer>
     </section>
