@@ -200,12 +200,6 @@
   text-underline-offset: 4px;
 }
 
-.semLogin {
-  margin: 22px 0 0;
-  font-size: 13.5px;
-  color: var(--tinta-sec);
-}
-
 .palco {
   position: relative;
   aspect-ratio: 1 / 0.9;
@@ -768,19 +762,6 @@
   color: var(--tinta-sec);
 }
 
-.casoRodape {
-  display: flex;
-  align-items: center;
-  gap: 18px 28px;
-  flex-wrap: wrap;
-  margin-top: 56px;
-}
-.casoRodape p {
-  margin: 0;
-  color: var(--tinta-sec);
-  font-size: 14px;
-}
-
 /* ---------- Convite ---------- */
 .convite {
   padding: 104px 0 0;
@@ -791,39 +772,9 @@
   margin: 0 auto;
   padding: 0 24px;
   display: grid;
-  grid-template-columns: 260px 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 440px);
   align-items: center;
   gap: 48px;
-}
-
-.conviteArte {
-  display: grid;
-  place-items: center;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: var(--creme);
-  box-shadow:
-    0 0 0 10px var(--mesa),
-    0 0 0 11px var(--linha-forte);
-}
-.mascoteFinal {
-  width: 76%;
-  height: auto;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .mascoteFinal {
-    animation: pular 2.4s ease-in-out infinite;
-  }
-}
-@keyframes pular {
-  0%,
-  70%,
-  100% {
-    transform: translateY(0);
-  }
-  80% {
-    transform: translateY(-10px);
-  }
 }
 
 .conviteTexto {
@@ -876,11 +827,8 @@
     display: none;
   }
   .conviteInterno {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     justify-items: start;
-  }
-  .conviteArte {
-    width: 180px;
   }
 }
 

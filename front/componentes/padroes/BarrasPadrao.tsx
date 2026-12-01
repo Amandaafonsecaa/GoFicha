@@ -15,18 +15,23 @@ export function BarrasPadrao({
   limite,
   verNaFila = false,
   superficie = 'mesa',
+  escalaAbsoluta = false,
 }: {
   padroes: Padroes
   destaque?: string | null
   limite?: number
   verNaFila?: boolean
   superficie?: 'mesa' | 'papel'
+  /** Barras de 0 a 100%, para ficar na mesma escala de outras barras ao lado (ex.: a folha de Padrões). */
+  escalaAbsoluta?: boolean
 }) {
   const { grupos, dimensao } = padroes
   let visiveis = limite ? grupos.slice(0, limite) : grupos
   const doPedido = destaque ? grupos.find(g => g.valor === destaque) : undefined
   if (doPedido && !visiveis.includes(doPedido)) visiveis = [...visiveis, doPedido]
-  const escala = Math.max(...visiveis.map(g => Math.max(g.participacao, g.participacaoBase ?? 0)), 0.01)
+  const escala = escalaAbsoluta
+    ? 1
+    : Math.max(...visiveis.map(g => Math.max(g.participacao, g.participacaoBase ?? 0)), 0.01)
   const comBase = grupos.some(g => g.participacaoBase !== null)
 
   return (
@@ -37,7 +42,7 @@ export function BarrasPadrao({
         </span>
         {comBase && (
           <span>
-            <i data-tipo="base" /> Nas demais exceções (base)
+            <i data-tipo="base" /> Nas outras ocorrências (base)
           </span>
         )}
         <span>

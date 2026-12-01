@@ -5,7 +5,7 @@ import type { Dossie, Fato } from '#back/aplicacao/contratos.ts'
 import { explicarErro, liberarSimulacao } from '#front/api/cliente.ts'
 import { Fichinha } from '#front/componentes/comum/Fichinha.tsx'
 import { formatarData, formatarMoeda, formatarPercentual } from '#front/formatacao.ts'
-import { motivosDegradacao, rotulosAcao, rotulosMarco } from '#front/rotulos.ts'
+import { motivosDegradacao, rotuloFonte, rotulosAcao, rotuloTipo } from '#front/rotulos.ts'
 import type { EstadoInvestigacao } from './Dossie.tsx'
 import { ReguaDoTempo } from './LinhaDoTempo.tsx'
 import estilos from './Dossie.module.css'
@@ -171,11 +171,6 @@ function Resultado({
 
       <div className={estilos.reguaFixa}>
         <ReguaDoTempo dossie={dossie} destaque={evidencia} compacta />
-        <p className={estilos.dicaRegua} aria-live="polite">
-          {evidencia && marcoPorId.get(evidencia)
-            ? `Destacado: ${rotulosMarco[marcoPorId.get(evidencia)!.tipo]} em ${formatarData(marcoPorId.get(evidencia)!.data)}`
-            : 'Selecione uma evidência com marco para destacá-lo na linha do tempo.'}
-        </p>
       </div>
 
       <div>
@@ -191,11 +186,7 @@ function Resultado({
                 </span>
                 <span className={estilos.recorteTexto}>{ev.texto}</span>
                 <span className={`${estilos.recorteFonte} mono`}>
-                  Fonte:: {ev.fonte}
-                  {ev.natureza === 'calculado' ? ' · calculado' : ' · registrado'}
-                  {marco
-                    ? ` · marco: ${rotulosMarco[marco.tipo]} ${formatarData(marco.data)}`
-                    : ` · fato ${ev.fatoId.split(':').pop()}`}
+                  {ev.natureza === 'calculado' ? 'Calculado' : 'Registrado'}
                 </span>
               </>
             )
@@ -251,7 +242,8 @@ function Resultado({
   )
 }
 
-function valorDoFato({ id, valor }: Fato) {
+function valorDoFato({ id, fonte, valor }: Fato) {
+  if (fonte === 'pedidos_excecao.tipo_excecao') return rotuloTipo(String(valor))
   if (typeof valor === 'number' && /:(risco|valor-pago)$/.test(id)) return formatarMoeda(valor)
   if (typeof valor === 'number' && id.endsWith(':atraso')) return `${valor} dias úteis de atraso`
   if (typeof valor === 'boolean') return valor ? 'sim' : 'não'
@@ -269,7 +261,7 @@ function FatosDisponiveis({ fatos }: { fatos: Fato[] }) {
           <li key={f.id}>
             <span className={estilos.fatoValor}>{valorDoFato(f)}</span>
             <span className={`${estilos.recorteFonte} mono`}>
-              {f.fonte} · {f.natureza}
+              {rotuloFonte(f.fonte)} · {f.natureza}
             </span>
           </li>
         ))}

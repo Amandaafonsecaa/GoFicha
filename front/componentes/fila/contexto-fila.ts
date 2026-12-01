@@ -1,10 +1,10 @@
-// Memória da fila na sessão: permite voltar do dossiê para o mesmo recorte, quantidade carregada e rolagem.
+// Memória da fila na sessão: permite voltar do dossiê para o mesmo recorte, página e rolagem.
 const CHAVE = 'goficha:fila'
 
 export interface ContextoFila {
   /** Query da página /fila (filtros + ordem), sem cursor. */
   consulta: string
-  quantidade: number
+  cursores?: (string | null)[]
   rolagem: number
   casoId: string | null
 }

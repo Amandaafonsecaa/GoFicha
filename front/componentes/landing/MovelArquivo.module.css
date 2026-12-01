@@ -1,0 +1,378 @@
+/*
+ * Gaveteiro metálico em CSS 3D (unidades em px de projeto; o palco é escalado para a coluna).
+ * Corpo: 300 × 360 × 260, centrado na origem; a frente fica em z = 130. A gaveta de cima é uma caixa com origem
+ * no plano da frente, que desliza 200 px para fora. A "câmera" é a transformação de .mundo.
+ */
+.movel {
+  --aco-claro: #56564f;
+  --aco: #3d3d39;
+  --aco-escuro: #262624;
+  --juncao: #121211;
+  --metal: linear-gradient(180deg, #c9c8c1 0%, #8f8e88 38%, #5f5e59 62%, #a9a8a1 100%);
+  --pasta: #ebe6d6;
+  --pasta-borda: #a39d8e;
+  --curva-gaveta: cubic-bezier(0.3, 0.7, 0.2, 1);
+  --curva-camera: cubic-bezier(0.45, 0.05, 0.2, 1);
+  position: relative;
+  width: 100%;
+  max-width: 528px;
+  justify-self: center;
+}
+
+.quadro {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 440 / 500;
+  /* A vista de cima aproxima a câmera: o móvel pode passar da borda, que esmaece em vez de cortar seco. */
+  overflow: hidden;
+  mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 92%, transparent 100%);
+}
+
+.palco {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 440px;
+  height: 500px;
+  transform: scale(var(--escala));
+  transform-origin: top left;
+  perspective: 1300px;
+  perspective-origin: 50% 38%;
+}
+
+/* ---------- Câmera ---------- */
+/* As duas vistas têm a mesma lista de funções, para a transição interpolar cada uma. */
+.mundo {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform-style: preserve-3d;
+  transform: translateY(18px) translateZ(-150px) rotateX(-9deg) rotateY(-14deg) translate3d(0, 0, 0);
+}
+.movel[data-aberta] .mundo {
+  transform: translateY(22px) translateZ(250px) rotateX(-60deg) rotateY(0deg) translate3d(0, 117px, -232px);
+}
+
+/* ---------- Faces ---------- */
+.face {
+  position: absolute;
+  display: block;
+  box-sizing: border-box;
+}
+
+/* Sombra no chão, sob o gaveteiro. */
+.chao {
+  width: 420px;
+  height: 380px;
+  margin: -190px 0 0 -210px;
+  transform: translateY(181px) rotateX(90deg);
+  background: radial-gradient(closest-side, rgb(0 0 0 / 70%), rgb(0 0 0 / 35%) 60%, transparent);
+}
+
+.tampo {
+  width: 300px;
+  height: 260px;
+  margin: -130px 0 0 -150px;
+  transform: translateY(-180px) rotateX(90deg);
+  background:
+    repeating-linear-gradient(90deg, rgb(255 255 255 / 3%) 0 1px, transparent 1px 4px),
+    linear-gradient(180deg, #4b4b46, var(--aco-claro));
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 10%),
+    inset 0 -2px 0 rgb(255 255 255 / 22%);
+}
+
+.lateral {
+  width: 260px;
+  height: 360px;
+  margin: -180px 0 0 -130px;
+  background:
+    repeating-linear-gradient(0deg, rgb(255 255 255 / 2%) 0 1px, transparent 1px 4px),
+    linear-gradient(90deg, #1f1f1d, var(--aco-escuro));
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 40%);
+}
+.lateral[data-lado='esquerda'] {
+  transform: translateX(-150px) rotateY(-90deg);
+}
+.lateral[data-lado='direita'] {
+  transform: translateX(150px) rotateY(90deg);
+}
+
+/* Aço escovado: riscas horizontais finas, filete de luz no alto e sombra embaixo. */
+.frenteCorpo,
+.frenteFixa,
+.gavetaFrente {
+  background:
+    repeating-linear-gradient(0deg, rgb(255 255 255 / 3%) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #47473f 0%, var(--aco) 55%, #31312e 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 20%),
+    inset 1px 0 0 rgb(255 255 255 / 8%),
+    inset -1px 0 0 rgb(0 0 0 / 40%),
+    inset 0 -1px 0 rgb(0 0 0 / 55%);
+}
+
+.frenteCorpo {
+  width: 300px;
+  height: 360px;
+  margin: -180px 0 0 -150px;
+  transform: translateZ(130px);
+  border-radius: 4px;
+}
+
+/* Vão da gaveta de cima: fica à vista quando ela sai. */
+.vao {
+  position: absolute;
+  top: 10px;
+  left: 8px;
+  width: 284px;
+  height: 106px;
+  background: #0d0d0c;
+  box-shadow: inset 0 14px 24px rgb(0 0 0 / 90%);
+}
+
+.frenteFixa {
+  width: 284px;
+  height: 106px;
+  margin: -53px 0 0 -142px;
+  border: 1px solid var(--juncao);
+  border-radius: 2px;
+}
+.frenteFixa[data-posicao='2'] {
+  transform: translate3d(0, -5px, 131px);
+}
+.frenteFixa[data-posicao='3'] {
+  transform: translate3d(0, 107px, 131px);
+}
+
+/* ---------- Puxadores e porta-etiquetas (iguais nas três gavetas) ---------- */
+.portaEtiqueta {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  width: 84px;
+  height: 24px;
+  margin-left: -42px;
+  border-radius: 2px;
+  background: var(--metal);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 50%);
+}
+.portaEtiqueta::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 1px;
+  background: linear-gradient(180deg, #e9e4d4, #d9d3c2);
+}
+
+.puxadorFixo,
+.puxador {
+  position: absolute;
+  top: 58px;
+  left: 50%;
+  width: 104px;
+  height: 14px;
+  margin-left: -52px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--metal);
+  box-shadow:
+    0 4px 5px rgb(0 0 0 / 55%),
+    inset 0 1px 0 rgb(255 255 255 / 55%);
+}
+
+.puxador {
+  padding: 0;
+  cursor: pointer;
+}
+/* Área de toque de pelo menos 44 px, inclusive na vista de cima, onde a frente aparece encurtada (~0,45×). */
+.puxador::before {
+  content: '';
+  position: absolute;
+  /* Para baixo vai só até a borda da frente, para não invadir a gaveta de baixo na vista frontal. */
+  inset: -56px -10px -36px;
+}
+.puxador:hover {
+  filter: brightness(1.12);
+}
+.puxador:focus-visible {
+  outline: 3px solid var(--creme);
+  outline-offset: 4px;
+}
+
+/* ---------- Gaveta de cima ---------- */
+.gaveta {
+  position: absolute;
+  transform-style: preserve-3d;
+  transform: translate3d(0, -117px, 131px);
+}
+.movel[data-aberta] .gaveta {
+  transform: translate3d(0, -117px, 331px);
+}
+
+.gavetaFrente {
+  width: 290px;
+  height: 110px;
+  margin: -55px 0 0 -145px;
+  transform: translateZ(1px);
+  border: 1px solid var(--juncao);
+  border-radius: 2px;
+}
+
+.gavetaFundo {
+  width: 276px;
+  height: 220px;
+  margin: -110px 0 0 -138px;
+  transform: translate3d(0, 50px, -110px) rotateX(90deg);
+  background: linear-gradient(180deg, #1a1a18, #24241f);
+}
+
+.gavetaLado {
+  width: 220px;
+  height: 100px;
+  margin: -50px 0 0 -110px;
+  background: linear-gradient(180deg, #34342f, #22221f);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 16%);
+}
+.gavetaLado[data-lado='esquerda'] {
+  transform: translate3d(-138px, 0, -110px) rotateY(-90deg);
+}
+.gavetaLado[data-lado='direita'] {
+  transform: translate3d(138px, 0, -110px) rotateY(90deg);
+}
+
+.gavetaTraseira {
+  width: 276px;
+  height: 100px;
+  margin: -50px 0 0 -138px;
+  transform: translateZ(-220px);
+  background: #22221f;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 14%);
+}
+
+/* ---------- Pastas ---------- */
+.pastas {
+  position: absolute;
+  transform-style: preserve-3d;
+}
+
+/* Da frente (0) para o fundo: 21 px entre pastas, levemente inclinadas para trás a partir da base. */
+.pasta {
+  position: absolute;
+  width: 250px;
+  height: 84px;
+  margin: -84px 0 0 -125px;
+  transform-origin: 50% 100%;
+  transform: translate3d(0, 50px, calc(-26px - var(--indice) * 21px)) rotateX(16deg);
+  border: 1px solid var(--pasta-borda);
+  border-radius: 2px 2px 0 0;
+  background: linear-gradient(180deg, var(--pasta), #ddd7c5);
+}
+
+/* Etiqueta fina; as abas se alternam em três posições. */
+.etiqueta {
+  position: absolute;
+  bottom: 100%;
+  left: calc(12px + var(--coluna) * 82px);
+  display: flex;
+  align-items: center;
+  min-width: 52px;
+  height: 11px;
+  margin-bottom: -1px;
+  padding: 0;
+  border: 1px solid var(--pasta-borda);
+  border-bottom: 0;
+  border-radius: 4px 4px 0 0;
+  background: #e2dccb;
+  color: var(--tinta);
+  cursor: pointer;
+}
+/* Na coluna da direita, a etiqueta se apoia na borda direita para o nome não sair da pasta. */
+.pasta[data-coluna='2'] .etiqueta {
+  left: auto;
+  right: 12px;
+}
+/* Área de toque maior que a etiqueta fina. */
+.etiqueta::before {
+  content: '';
+  position: absolute;
+  inset: -8px -4px -4px;
+}
+.etiqueta::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 10px;
+  right: 10px;
+  height: 1px;
+  background: var(--pasta-borda);
+}
+
+.nome {
+  display: none;
+  padding: 0 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* Etiqueta ativa: só ela sobe alguns pixels, fica amarela e mostra o nome inteiro. A pasta não se mexe. */
+.etiqueta:focus-visible,
+.etiqueta[data-tocada] {
+  height: 18px;
+  transform: translateY(-5px);
+  border-color: var(--tinta);
+  background: var(--fita);
+  outline: none;
+}
+.etiqueta:focus-visible::after,
+.etiqueta[data-tocada]::after {
+  display: none;
+}
+.etiqueta:focus-visible .nome,
+.etiqueta[data-tocada] .nome {
+  display: block;
+}
+.etiqueta:focus-visible {
+  box-shadow: 0 0 0 2px var(--tinta);
+}
+@media (hover: hover) {
+  .etiqueta:hover {
+    height: 18px;
+    transform: translateY(-5px);
+    border-color: var(--tinta);
+    background: var(--fita);
+  }
+  .etiqueta:hover::after {
+    display: none;
+  }
+  .etiqueta:hover .nome {
+    display: block;
+  }
+}
+
+/* ---------- Movimento (só quando permitido) ---------- */
+/*
+ * Abrir: a gaveta desliza primeiro e a câmera sobe depois. Fechar: a câmera volta primeiro e a gaveta entra depois.
+ * A transição usada é a do estado de destino, por isso os atrasos ficam invertidos entre os dois estados.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .gaveta {
+    transition: transform 520ms var(--curva-gaveta) 760ms;
+  }
+  .movel[data-aberta] .gaveta {
+    transition-delay: 0ms;
+  }
+  .mundo {
+    transition: transform 900ms var(--curva-camera);
+  }
+  .movel[data-aberta] .mundo {
+    transition-delay: 380ms;
+  }
+  .etiqueta {
+    transition:
+      transform 160ms var(--curva),
+      background 160ms ease;
+  }
+}

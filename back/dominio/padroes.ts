@@ -32,6 +32,8 @@ export interface GrupoConcentracao {
   valor: string
   contagem: number
   participacao: number
+  /** Casos dos demais tipos com este valor da dimensão. */
+  contagemBase: number
   participacaoBase: number | null
   diferencaPp: number | null
   esperado: number | null
@@ -101,6 +103,7 @@ export function calcularConcentracao(snapshot: Snapshot, consulta: ConsultaPadro
         valor,
         contagem,
         participacao,
+        contagemBase,
         participacaoBase,
         diferencaPp,
         esperado,
@@ -112,6 +115,32 @@ export function calcularConcentracao(snapshot: Snapshot, consulta: ConsultaPadro
     .sort((a, b) => b.contagem - a.contagem || a.valor.localeCompare(b.valor))
 
   return { totalElegivel, semInformacao, totalBase, grupos }
+}
+
+export interface FrequenciaTipo {
+  tipo: string
+  casos: number
+}
+
+/**
+ * Casos de cada tipo abertos no período (e na marca, se informada), sem recortar por dimensão: inclui casos sem a
+ * informação da dimensão. Mesma unidade de `calcularConcentracao`. Ordem: mais casos primeiro e, no empate, tipo.
+ */
+export function contarCasosPorTipo(
+  snapshot: Snapshot,
+  periodo: Pick<ConsultaPadroes, 'marca' | 'inicio' | 'fim'>,
+): FrequenciaTipo[] {
+  const { marca, inicio, fim } = periodo
+  const casos = new Map<string, number>()
+  for (const pedido of snapshot.pedidos) {
+    if (marca && pedido.marca !== marca) continue
+    for (const caso of pedido.casos) {
+      if (incluiData(caso.abertura, inicio, fim)) casos.set(caso.tipo, (casos.get(caso.tipo) ?? 0) + 1)
+    }
+  }
+  return [...casos]
+    .map(([tipo, total]) => ({ tipo, casos: total }))
+    .sort((a, b) => b.casos - a.casos || a.tipo.localeCompare(b.tipo))
 }
 
 const dimensoesPorTipo: Partial<Record<string, readonly Dimensao[]>> = {
@@ -142,7 +171,6 @@ export function padroesDoPedido(snapshot: Snapshot, pedido: Pedido, tipo: string
         diferencaPp: grupo.diferencaPp,
         totalElegivel: resultado.totalElegivel,
         totalBase: resultado.totalBase,
-        contagemBase: Math.round(grupo.participacaoBase * resultado.totalBase),
       },
     ]
   })

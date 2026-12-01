@@ -17,6 +17,7 @@ test('diferença em pontos percentuais sinaliza concentração mesmo abaixo da r
     valor: 'CD-A',
     contagem: 30,
     participacao: 0.75,
+    contagemBase: 20,
     participacaoBase: 0.5,
     esperado: 20,
     razao: 1.5,
@@ -60,6 +61,7 @@ test('CD e turno com todos os tipos é descritivo e com tipo usa a heurística',
     valor: 'CD-A · manhã',
     contagem: 50,
     participacao: 0.625,
+    contagemBase: 0,
     participacaoBase: null,
     esperado: null,
     razao: null,
@@ -90,6 +92,10 @@ test('a aplicação monta o envelope de /api/padroes, o filtro da fila e o risco
     totalElegivel: estatistica.totalElegivel,
     semInformacao: estatistica.semInformacao,
     totalBase: estatistica.totalBase,
+    frequenciaTipos: [
+      { tipo: 'extravio', casos: 40 },
+      { tipo: 'item_faltante', casos: 40 },
+    ],
   })
   assert.equal(grupos.length, estatistica.grupos.length)
   for (const [i, grupo] of grupos.entries()) {

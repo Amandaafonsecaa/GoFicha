@@ -17124,6 +17124,7 @@
           "valor": "MAQ-A",
           "contagem": 24,
           "participacao": 1,
+          "contagemBase": 9,
           "participacaoBase": 0.09375,
           "diferencaPp": 90.625,
           "esperado": 2.25,
@@ -17134,6 +17135,24 @@
             "maquina": "MAQ-A",
             "tipo": "falha_personalizacao"
           }
+        }
+      ],
+      "frequenciaTipos": [
+        {
+          "tipo": "atraso_entrega",
+          "casos": 141
+        },
+        {
+          "tipo": "item_faltante",
+          "casos": 39
+        },
+        {
+          "tipo": "falha_personalizacao",
+          "casos": 24
+        },
+        {
+          "tipo": "vazamento_produto",
+          "casos": 24
         }
       ]
     }
@@ -17161,6 +17180,7 @@
           "valor": "LOTE-A",
           "contagem": 120,
           "participacao": 0.5263157894736842,
+          "contagemBase": 0,
           "participacaoBase": null,
           "diferencaPp": null,
           "esperado": null,
@@ -17175,6 +17195,7 @@
           "valor": "LOTE-B",
           "contagem": 60,
           "participacao": 0.2631578947368421,
+          "contagemBase": 0,
           "participacaoBase": null,
           "diferencaPp": null,
           "esperado": null,
@@ -17189,6 +17210,7 @@
           "valor": "LOTE-COBALTO",
           "contagem": 26,
           "participacao": 0.11403508771929824,
+          "contagemBase": 0,
           "participacaoBase": null,
           "diferencaPp": null,
           "esperado": null,
@@ -17203,6 +17225,7 @@
           "valor": "LOTE-INDIGO",
           "contagem": 22,
           "participacao": 0.09649122807017543,
+          "contagemBase": 0,
           "participacaoBase": null,
           "diferencaPp": null,
           "esperado": null,
@@ -17212,6 +17235,24 @@
           "filtroFila": {
             "lote": "LOTE-INDIGO"
           }
+        }
+      ],
+      "frequenciaTipos": [
+        {
+          "tipo": "atraso_entrega",
+          "casos": 141
+        },
+        {
+          "tipo": "item_faltante",
+          "casos": 39
+        },
+        {
+          "tipo": "falha_personalizacao",
+          "casos": 24
+        },
+        {
+          "tipo": "vazamento_produto",
+          "casos": 24
         }
       ]
     }
@@ -17238,12 +17279,12 @@
       "dataReferencia": "2026-01-20",
       "simulado": true,
       "status": "completed",
-      "oQueAconteceu": "Data do pedido: 2026-01-02",
+      "oQueAconteceu": "Data do pedido: 02/01/2026",
       "evidencias": [
         {
           "id": "evidencia:caso_970d921aba0360fdfcb17f852e7b185e621ecfbb6f12a7e2306263ca5f0a5ad6:pedido",
           "fatoId": "caso_970d921aba0360fdfcb17f852e7b185e621ecfbb6f12a7e2306263ca5f0a5ad6:pedido",
-          "texto": "Data do pedido: 2026-01-02",
+          "texto": "Data do pedido: 02/01/2026",
           "fonte": "pedidos_excecao.data_pedido",
           "natureza": "registrado",
           "carimbo": "CONFIRMADO",
@@ -17255,7 +17296,7 @@
       ],
       "proximoPasso": {
         "acaoId": "contatar_cliente",
-        "justificativa": "Avaliar contato para esclarecer a exceção. Evidência: Data do pedido: 2026-01-02. Sujeito à revisão da equipe.",
+        "justificativa": "Avaliar contato para esclarecer a exceção. Evidência: Data do pedido: 02/01/2026. Sujeito à revisão da equipe.",
         "custo": 7,
         "requerRevisaoHumana": true,
         "mensagemSugerida": "Olá! Estamos verificando uma ocorrência no pedido DEMO-001. Você pode nos contar o que aconteceu para ajudar na verificação?"

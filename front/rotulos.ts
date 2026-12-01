@@ -85,6 +85,32 @@ export const rotulosMarco: Record<string, string> = {
   referencia: 'Data de referência',
 }
 
+/** Fonte de cada fato do dossiê (campo do registro, regra de cálculo ou padrão), em linguagem da operação. */
+export const rotulosFonte: Record<string, string> = {
+  'pedidos_excecao.data_pedido': 'Data do pedido',
+  'pedidos_excecao.data_abertura_excecao': 'Abertura da exceção',
+  'pedidos_excecao.data_prometida': 'Promessa registrada',
+  'pedidos_excecao.data_entrega': 'Entrega registrada',
+  'pedidos_excecao.tipo_excecao': 'Tipo de exceção',
+  'pedidos_excecao.valor': 'Valor pago',
+  'pedidos_excecao.maquina': 'Máquina',
+  'pedidos_excecao.cd': 'Centro de distribuição',
+  'pedidos_excecao.turno': 'Turno',
+  'regra.separacao': 'Separação prevista',
+  'regra.atrasoDiasUteis': 'Dias úteis de atraso',
+  'regra.prazoSla': 'Prazo recalculado pelo SLA',
+  'regra.risco': 'Valor estimado em risco',
+  'regra.cancelamento': 'Probabilidade de cancelamento',
+  'snapshot.dataReferencia': 'Data de referência',
+}
+
+export function rotuloFonte(fonte: string) {
+  if (rotulosFonte[fonte]) return rotulosFonte[fonte]
+  const dimensao = fonte.startsWith('padroes.') ? (fonte.slice('padroes.'.length) as Dimensao) : null
+  if (dimensao && rotulosDimensao[dimensao]) return `Padrão · ${rotulosDimensao[dimensao]}`
+  return fonte.replace(/[._]/g, ' ')
+}
+
 /** Parâmetros de filtro aceitos por `/api/fila` (espelho de `camposFiltroFila` no back). */
 export const camposFiltroFila = [
   'busca',

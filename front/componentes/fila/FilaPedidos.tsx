@@ -4,11 +4,16 @@ import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { FichaResumo, Fila } from '#back/aplicacao/contratos.ts'
-import { buscarFila } from '#front/api/cliente.ts'
+import { buscarFila, ErroApi } from '#front/api/cliente.ts'
 import { Carregando, Falha, Vazio } from '#front/componentes/comum/Estados.tsx'
+import filtrosEstilos from '#front/componentes/comum/BarraFiltros.module.css'
+import { FiltroPeriodo } from '#front/componentes/comum/FiltroPeriodo.tsx'
+import { Seletor, type OpcaoSeletor } from '#front/componentes/comum/Seletor.tsx'
 import { formatarData, formatarInteiro, formatarMoeda } from '#front/formatacao.ts'
 import {
   camposFiltroFila,
+  COR_OUTROS,
+  coresTipo,
   rotulosFiltro,
   rotulosStatus,
   rotuloTipo,
@@ -16,19 +21,31 @@ import {
   tiposExcecao,
   type CampoFiltro,
 } from '#front/rotulos.ts'
-import { lerContextoFila, salvarContextoFila } from './contexto-fila.ts'
+import { lerContextoFila, salvarContextoFila, type ContextoFila } from './contexto-fila.ts'
 import estilos from './FilaPedidos.module.css'
 
-const PAGINA = 100
+const PAGINA = 25
+const PRIMEIRA_PAGINA: (string | null)[] = [null]
+const rotulosOrdem = { prioridade: 'Prioridade', chegada: 'Chegada' }
 type Ordem = 'prioridade' | 'chegada'
 
 /** Filtros controlados pela barra; os demais aparecem como etiquetas removíveis. */
 const filtrosDaBarra = new Set<CampoFiltro>(['busca', 'tipo', 'status', 'inicio', 'fim'])
 
+const opcaoTodos: OpcaoSeletor = { valor: '', rotulo: 'Todos' }
+const opcoesTipo: OpcaoSeletor[] = [
+  opcaoTodos,
+  ...tiposExcecao.map(tipo => ({ valor: tipo, rotulo: rotuloTipo(tipo), cor: coresTipo[tipo] ?? COR_OUTROS })),
+]
+const opcoesStatus: OpcaoSeletor[] = [
+  opcaoTodos,
+  ...Object.entries(rotulosStatus).map(([valor, rotulo]) => ({ valor, rotulo })),
+]
+
 type Estado =
   | { fase: 'carregando' }
   | { fase: 'falha'; erro: unknown }
-  | { fase: 'pronto'; fila: Fila; fichas: FichaResumo[]; cursor: string | null; maisFalhou?: unknown }
+  | { fase: 'pronto'; fila: Fila; cursores: (string | null)[] }
 type Carga = { alvo: string; estado: Estado }
 
 export function FilaPedidos() {
@@ -55,74 +72,99 @@ export function FilaPedidos() {
 
   const [tentativa, setTentativa] = useState(0)
   // Estado ligado ao recorte que o originou: mudou o recorte, volta a "carregando" sem setState no efeito.
-  const alvo = `${consulta}#${tentativa}`
+  const [paginacao, setPaginacao] = useState<{ consulta: string; cursores: (string | null)[] } | null>(null)
+  const cursoresEscolhidos = paginacao?.consulta === consulta ? paginacao.cursores : null
+  const alvo = JSON.stringify([consulta, tentativa, cursoresEscolhidos])
   const [carga, setCarga] = useState<Carga | null>(null)
   const estado: Estado = carga?.alvo === alvo ? carga.estado : { fase: 'carregando' }
-  const setEstado = (novo: Estado) => setCarga({ alvo, estado: novo })
-  const [carregandoMais, setCarregandoMais] = useState(false)
-  const restaurar = useRef<{ rolagem: number; casoId: string | null } | null>(null)
+  const origem = useRef<ContextoFila | null | undefined>(undefined)
+  const restaurar = useRef<ContextoFila | null>(null)
+  const resumo = useRef<HTMLParagraphElement>(null)
+  const moverFoco = useRef(false)
 
   useEffect(() => {
     let ativo = true
-    const anterior = lerContextoFila()
-    const voltando = anterior && anterior.consulta === consulta
-    const limite = voltando ? Math.min(500, Math.max(PAGINA, anterior.quantidade)) : PAGINA
-    restaurar.current = voltando ? { rolagem: anterior.rolagem, casoId: anterior.casoId } : null
-    const q = new URLSearchParams(consulta)
-    q.set('ordem', ordem)
-    q.set('limite', String(limite))
-    buscarFila(q).then(
-      fila =>
-        ativo && setCarga({ alvo, estado: { fase: 'pronto', fila, fichas: fila.fichas, cursor: fila.proximoCursor } }),
-      erro => ativo && setCarga({ alvo, estado: { fase: 'falha', erro } }),
-    )
+    if (origem.current === undefined) origem.current = lerContextoFila()
+    if (origem.current?.consulta !== consulta || cursoresEscolhidos) origem.current = null
+    const anterior = origem.current
+    restaurar.current = anterior
+    const cursores = cursoresEscolhidos ?? anterior?.cursores ?? PRIMEIRA_PAGINA
+
+    async function carregar(daPagina: (string | null)[]) {
+      const q = new URLSearchParams(consulta)
+      q.set('ordem', ordem)
+      q.set('limite', String(PAGINA))
+      const cursor = daPagina.at(-1)
+      if (cursor) q.set('cursor', cursor)
+      return buscarFila(q)
+    }
+
+    async function buscar() {
+      try {
+        let usados = cursores
+        let fila
+        try {
+          fila = await carregar(usados)
+        } catch (erro) {
+          if (!ativo || usados.length === 1 || !(erro instanceof ErroApi) || erro.codigo !== 'CURSOR_INVALIDO')
+            throw erro
+          usados = PRIMEIRA_PAGINA
+          restaurar.current = null
+          fila = await carregar(usados)
+        }
+        if (ativo) setCarga({ alvo, estado: { fase: 'pronto', fila, cursores: usados } })
+      } catch (erro) {
+        if (ativo) setCarga({ alvo, estado: { fase: 'falha', erro } })
+      }
+    }
+
+    void buscar()
     return () => {
       ativo = false
     }
-  }, [alvo, consulta, ordem])
+  }, [alvo, consulta, ordem, cursoresEscolhidos])
 
-  // Ao voltar do dossiê: mesma rolagem e foco na ficha que foi aberta.
+  // Ao voltar do dossiê: mesma página, rolagem e foco na ficha que foi aberta.
   useLayoutEffect(() => {
-    if (estado.fase !== 'pronto' || !restaurar.current) return
-    const { rolagem, casoId } = restaurar.current
+    if (estado.fase !== 'pronto') return
+    const anterior = restaurar.current
     restaurar.current = null
+    if (!anterior) {
+      if (moverFoco.current) {
+        moverFoco.current = false
+        resumo.current?.focus()
+      }
+      return
+    }
     const aplicar = () => {
-      window.scrollTo({ top: rolagem, behavior: 'instant' })
-      if (casoId)
-        document.querySelector<HTMLElement>(`[data-caso="${CSS.escape(casoId)}"]`)?.focus({ preventScroll: true })
+      window.scrollTo({ top: anterior.rolagem, behavior: 'instant' })
+      if (anterior.casoId)
+        document
+          .querySelector<HTMLElement>(`[data-caso="${CSS.escape(anterior.casoId)}"]`)
+          ?.focus({ preventScroll: true })
     }
     aplicar()
-    // O roteador ajusta foco e rolagem depois da navegação; reaplica no quadro seguinte.
-    const quadro = requestAnimationFrame(() => setTimeout(aplicar, 0))
-    return () => cancelAnimationFrame(quadro)
+    let espera: ReturnType<typeof setTimeout>
+    const quadro = requestAnimationFrame(() => {
+      espera = setTimeout(aplicar, 0)
+    })
+    return () => {
+      cancelAnimationFrame(quadro)
+      clearTimeout(espera)
+    }
   }, [carga]) // eslint-disable-line react-hooks/exhaustive-deps -- roda quando chega uma carga nova
 
-  async function carregarMais() {
-    if (estado.fase !== 'pronto' || !estado.cursor) return
-    setCarregandoMais(true)
-    const q = new URLSearchParams(consulta)
-    q.set('ordem', ordem)
-    q.set('limite', String(PAGINA))
-    q.set('cursor', estado.cursor)
-    try {
-      const fila = await buscarFila(q)
-      setEstado({
-        ...estado,
-        fichas: [...estado.fichas, ...fila.fichas],
-        cursor: fila.proximoCursor,
-        maisFalhou: undefined,
-      })
-    } catch (erro) {
-      setEstado({ ...estado, maisFalhou: erro })
-    } finally {
-      setCarregandoMais(false)
-    }
+  function trocarPagina(cursores: (string | null)[]) {
+    moverFoco.current = true
+    setPaginacao({ consulta, cursores })
   }
 
   const atualizar = useCallback(
     (mudancas: Record<string, string | null>) => {
       const novo = new URLSearchParams(params.toString())
       novo.delete('cursor')
+      setPaginacao(null)
+      origem.current = null
       for (const [chave, valor] of Object.entries(mudancas)) {
         if (valor) novo.set(chave, valor)
         else novo.delete(chave)
@@ -133,13 +175,13 @@ export function FilaPedidos() {
   )
 
   function limparFiltros() {
-    router.replace(ordem === 'chegada' ? `${caminho}?ordem=chegada` : caminho, { scroll: false })
+    atualizar(Object.fromEntries(camposFiltroFila.map(campo => [campo, null])))
   }
 
   function aoAbrir(casoId: string) {
     salvarContextoFila({
       consulta,
-      quantidade: estado.fase === 'pronto' ? estado.fichas.length : PAGINA,
+      cursores: estado.fase === 'pronto' ? estado.cursores : PRIMEIRA_PAGINA,
       rolagem: window.scrollY,
       casoId,
     })
@@ -154,103 +196,179 @@ export function FilaPedidos() {
           <p className="rotulo-mono">Referência:: {fila ? formatarData(fila.dataReferencia) : '—'}</p>
           <h1 className={estilos.titulo}>Fila</h1>
         </div>
-        <div className={estilos.alternancia} role="radiogroup" aria-label="Ordem da fila">
-          {(['prioridade', 'chegada'] as const).map(o => (
-            <button
-              key={o}
-              type="button"
-              role="radio"
-              aria-checked={ordem === o}
-              className={estilos.opcao}
-              onClick={() => atualizar({ ordem: o === 'chegada' ? 'chegada' : null })}
-            >
-              {o === 'prioridade' ? 'Prioridade' : 'Chegada'}
-            </button>
-          ))}
-        </div>
+        {fila && (
+          <span className="aviso-ficticio">
+            {fila.simulado ? 'Dados fictícios de demonstração' : 'Dados de Operações · importação local'}
+          </span>
+        )}
       </header>
 
-      <Cobertura fila={fila} ordem={ordem} filtrado={filtrado} />
+      <Cobertura fila={fila} ordem={ordem} aoMudar={o => atualizar({ ordem: o })} />
 
       <BarraFiltros filtros={filtros} atualizar={atualizar} limpar={limparFiltros} />
-
-      <p className="sr-only" aria-live="polite">
-        {fila ? `${fila.totalElegivel} pedidos neste recorte, ordem por ${ordem}` : ''}
-      </p>
 
       {estado.fase === 'carregando' && <Carregando texto="Abrindo as fichas…" linhas={6} />}
       {estado.fase === 'falha' && (
         <Falha erro={estado.erro} titulo="A fila não carregou" aoTentar={() => setTentativa(t => t + 1)} />
       )}
-      {estado.fase === 'pronto' &&
-        (estado.fichas.length === 0 ? (
-          filtrado ? (
-            <Vazio titulo="Nenhuma ficha neste recorte." texto="Confira o número do pedido ou remova algum filtro.">
-              <button type="button" className="botao" onClick={limparFiltros}>
-                Limpar filtros
-              </button>
-            </Vazio>
-          ) : (
-            <Vazio titulo="Nenhuma exceção aberta." texto="A fila está vazia neste snapshot." />
-          )
-        ) : (
-          <>
-            <Lista
-              key={consulta}
-              fichas={estado.fichas}
-              capacidade={estado.fila.capacidadeDia}
-              ordem={ordem}
-              filtrado={filtrado}
-              aoAbrir={aoAbrir}
-            />
-            <div className={estilos.rodapeLista}>
-              <span className="mono">
-                {formatarInteiro(estado.fichas.length)} de {formatarInteiro(estado.fila.totalElegivel)} fichas
-              </span>
-              {estado.cursor && (
-                <button type="button" className="botao-linha" onClick={carregarMais} disabled={carregandoMais}>
-                  {carregandoMais ? 'Carregando…' : 'Carregar mais fichas'}
-                </button>
-              )}
-              {estado.maisFalhou !== undefined && (
-                <span role="alert" className={estilos.erroMais}>
-                  Não foi possível carregar mais. Tente de novo.
-                </span>
-              )}
-            </div>
-          </>
-        ))}
+      {estado.fase === 'pronto' && (
+        <Resultados
+          fila={estado.fila}
+          ordem={ordem}
+          pagina={estado.cursores.length}
+          resumo={resumo}
+          filtrado={filtrado}
+          anterior={estado.cursores.length > 1 ? () => trocarPagina(estado.cursores.slice(0, -1)) : undefined}
+          proxima={
+            estado.fila.proximoCursor ? () => trocarPagina([...estado.cursores, estado.fila.proximoCursor]) : undefined
+          }
+          limpar={limparFiltros}
+          aoAbrir={aoAbrir}
+        />
+      )}
     </div>
   )
 }
 
-function Cobertura({ fila, ordem, filtrado }: { fila: Fila | null; ordem: Ordem; filtrado: boolean }) {
-  if (!fila) return <div className={estilos.cobertura} aria-hidden="true" data-vazio />
-  const coberto = ordem === 'prioridade' ? fila.riscoCobertoPrioridade : fila.riscoCobertoChegada
-  const outro = ordem === 'prioridade' ? fila.riscoCobertoChegada : fila.riscoCobertoPrioridade
-  const recorte = fila.contribuicaoRecorte[ordem]
+function Cobertura({ fila, ordem, aoMudar }: { fila: Fila | null; ordem: Ordem; aoMudar: (ordem: Ordem) => void }) {
+  const prioridade = ordem === 'prioridade'
+  const atual = prioridade ? fila?.riscoCobertoPrioridade : fila?.riscoCobertoChegada
+  const outra = prioridade ? fila?.riscoCobertoChegada : fila?.riscoCobertoPrioridade
   return (
-    <section className={estilos.cobertura} aria-label="Cobertura do dia">
-      <div className={estilos.coberturaGlobal}>
-        <p className="rotulo-mono">Cobertura global:: capacidade {fila.capacidadeDia}/dia</p>
-        <p className={estilos.coberturaNumero}>{formatarMoeda(coberto)}</p>
+    <section className={estilos.cobertura} aria-labelledby="titulo-risco">
+      <div>
+        <h2 id="titulo-risco" className={estilos.coberturaTitulo}>
+          Risco estimado nos pedidos selecionados para hoje
+        </h2>
+        <p className={estilos.coberturaNumero} aria-live="polite">
+          {atual === undefined ? '—' : formatarMoeda(atual)}
+        </p>
         <p className={estilos.coberturaTexto}>
-          em risco coberto pelas {fila.capacidadeDia} primeiras fichas na ordem por <strong>{ordem}</strong>. Na ordem
-          por {ordem === 'prioridade' ? 'chegada' : 'prioridade'}: {formatarMoeda(outro)}.
+          Capacidade de {fila ? formatarInteiro(fila.capacidadeDia) : '—'} pedidos por dia · Por{' '}
+          {rotulosOrdem[ordem].toLowerCase()}
         </p>
       </div>
-      {filtrado && (
-        <div className={estilos.coberturaRecorte}>
-          <p className="rotulo-mono">Contribuição do recorte</p>
-          <p className={estilos.recorteNumero}>
-            {formatarInteiro(recorte.quantidade)} <span>de {formatarInteiro(fila.totalElegivel)} fichas</span>
-          </p>
-          <p className={estilos.coberturaTexto}>
-            deste recorte entram no corte global de hoje, somando <strong>{formatarMoeda(recorte.risco)}</strong>.
-          </p>
+      <div className={estilos.comparacao}>
+        <div className={estilos.alternancia} role="group" aria-label="Ordem da fila e do corte de hoje">
+          {(['prioridade', 'chegada'] as const).map(o => (
+            <button
+              key={o}
+              type="button"
+              aria-pressed={ordem === o}
+              className={estilos.opcao}
+              onClick={() => {
+                if (o !== ordem) aoMudar(o)
+              }}
+            >
+              {rotulosOrdem[o]}
+            </button>
+          ))}
         </div>
-      )}
+        <p className={estilos.coberturaTexto}>
+          Por {prioridade ? 'chegada' : 'prioridade'}: {outra === undefined ? '—' : formatarMoeda(outra)}
+        </p>
+      </div>
     </section>
+  )
+}
+
+function Resultados({
+  fila,
+  ordem,
+  pagina,
+  resumo,
+  filtrado,
+  anterior,
+  proxima,
+  limpar,
+  aoAbrir,
+}: {
+  fila: Fila
+  ordem: Ordem
+  pagina: number
+  resumo: React.RefObject<HTMLParagraphElement | null>
+  filtrado: boolean
+  anterior?: () => void
+  proxima?: () => void
+  limpar: () => void
+  aoAbrir: (casoId: string) => void
+}) {
+  const noCorte = fila.contribuicaoRecorte[ordem].quantidade
+  const inicio = (pagina - 1) * PAGINA
+  const indiceCorte = noCorte - inicio - 1
+  const corteVisivel = indiceCorte >= 0 && indiceCorte < fila.fichas.length
+  const mostrarDivisoria =
+    corteVisivel && (noCorte < fila.totalElegivel || fila.fichas[indiceCorte].posicao === fila.capacidadeDia)
+  const textoCorte =
+    noCorte > 0 && noCorte < fila.totalElegivel && !corteVisivel
+      ? `O corte termina na página ${Math.ceil(noCorte / PAGINA)}.`
+      : null
+  return (
+    <>
+      <div className={estilos.resultados}>
+        <div>
+          <p ref={resumo} tabIndex={-1} aria-live="polite" className={estilos.resumo}>
+            {formatarInteiro(fila.totalElegivel)}{' '}
+            {fila.totalElegivel === 1 ? 'pedido encontrado' : 'pedidos encontrados'} · {formatarInteiro(noCorte)} no
+            corte de hoje
+          </p>
+          {textoCorte && <p className={estilos.detalheResumo}>{textoCorte}</p>}
+        </div>
+        {fila.fichas.length > 0 && <Paginacao fila={fila} pagina={pagina} anterior={anterior} proxima={proxima} />}
+      </div>
+      {fila.fichas.length > 0 ? (
+        <>
+          <Lista fichas={fila.fichas} indiceCorte={mostrarDivisoria ? indiceCorte : -1} aoAbrir={aoAbrir} />
+          {(anterior || proxima) && (
+            <div className={estilos.rodapeLista}>
+              <Paginacao fila={fila} pagina={pagina} anterior={anterior} proxima={proxima} rodape />
+            </div>
+          )}
+        </>
+      ) : filtrado ? (
+        <Vazio titulo="Nenhuma ficha neste recorte." texto="Confira o número do pedido ou remova algum filtro.">
+          <button type="button" className="botao" onClick={limpar}>
+            Limpar filtros
+          </button>
+        </Vazio>
+      ) : (
+        <Vazio titulo="Nenhuma exceção aberta." texto="A fila está vazia neste snapshot." />
+      )}
+    </>
+  )
+}
+
+function Paginacao({
+  fila,
+  pagina,
+  anterior,
+  proxima,
+  rodape = false,
+}: {
+  fila: Fila
+  pagina: number
+  anterior?: () => void
+  proxima?: () => void
+  rodape?: boolean
+}) {
+  const inicio = (pagina - 1) * PAGINA
+  return (
+    <nav className={estilos.paginacao} aria-label={rodape ? 'Paginação no fim da fila' : 'Paginação da fila'}>
+      <span className={estilos.intervalo}>
+        {formatarInteiro(inicio + 1)}–{formatarInteiro(inicio + fila.fichas.length)} de{' '}
+        {formatarInteiro(fila.totalElegivel)}
+      </span>
+      {(anterior || proxima) && (
+        <>
+          <button type="button" className={estilos.botaoPagina} onClick={anterior} disabled={!anterior}>
+            Anterior
+          </button>
+          <button type="button" className={estilos.botaoPagina} onClick={proxima} disabled={!proxima}>
+            Próxima
+          </button>
+        </>
+      )}
+    </nav>
   )
 }
 
@@ -287,8 +405,8 @@ function BarraFiltros({
   const algum = Object.keys(filtros).length > 0
 
   return (
-    <div className={estilos.filtros} role="search" aria-label="Buscar e filtrar a fila">
-      <div className={estilos.linhaFiltros}>
+    <div className={filtrosEstilos.filtros} role="search" aria-label="Buscar e filtrar a fila">
+      <div className={filtrosEstilos.linhaFiltros}>
         <label className={estilos.campoBusca}>
           <span className="sr-only">Buscar pelo número do pedido</span>
           <span aria-hidden="true" className={estilos.lupa}>
@@ -302,50 +420,26 @@ function BarraFiltros({
             autoComplete="off"
           />
         </label>
-        <label className={estilos.campo}>
-          <span>Tipo</span>
-          <select value={filtros.tipo ?? ''} onChange={e => atualizar({ tipo: e.target.value || null })}>
-            <option value="">Todos</option>
-            {tiposExcecao.map(t => (
-              <option key={t} value={t}>
-                {rotuloTipo(t)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className={estilos.campo}>
-          <span>Status</span>
-          <select value={filtros.status ?? ''} onChange={e => atualizar({ status: e.target.value || null })}>
-            <option value="">Todos</option>
-            {Object.entries(rotulosStatus).map(([v, r]) => (
-              <option key={v} value={v}>
-                {r}
-              </option>
-            ))}
-          </select>
-        </label>
-        <div className={estilos.periodo} role="group" aria-labelledby="rotulo-periodo">
-          <span id="rotulo-periodo" className={estilos.periodoRotulo}>
-            Exceção aberta entre
-          </span>
-          <span className={estilos.periodoCampos}>
-            <input
-              type="date"
-              aria-label="Aberta a partir de"
-              value={filtros.inicio ?? ''}
-              onChange={e => atualizar({ inicio: e.target.value || null })}
-            />
-            <span aria-hidden="true">–</span>
-            <input
-              type="date"
-              aria-label="Aberta até"
-              value={filtros.fim ?? ''}
-              onChange={e => atualizar({ fim: e.target.value || null })}
-            />
-          </span>
-        </div>
+        <Seletor
+          rotulo="Tipo"
+          valor={filtros.tipo ?? ''}
+          opcoes={opcoesTipo}
+          aoMudar={tipo => atualizar({ tipo: tipo || null })}
+        />
+        <Seletor
+          rotulo="Status"
+          valor={filtros.status ?? ''}
+          opcoes={opcoesStatus}
+          aoMudar={status => atualizar({ status: status || null })}
+        />
+        <FiltroPeriodo
+          inicio={filtros.inicio ?? ''}
+          fim={filtros.fim ?? ''}
+          aoMudarInicio={inicio => atualizar({ inicio: inicio || null })}
+          aoMudarFim={fim => atualizar({ fim: fim || null })}
+        />
         {algum && (
-          <button type="button" className={estilos.limpar} onClick={limpar}>
+          <button type="button" className={filtrosEstilos.limpar} onClick={limpar}>
             Limpar filtros
           </button>
         )}
@@ -369,87 +463,71 @@ function BarraFiltros({
 }
 
 function Movimento({ valor }: { valor: number }) {
-  if (valor === 0) return <span className={estilos.movimento}>= mesma posição</span>
-  const subiu = valor > 0
+  const mudanca = Math.abs(valor)
   return (
-    <span className={estilos.movimento} data-subiu={subiu || undefined}>
-      <span aria-hidden="true">{subiu ? '↑' : '↓'}</span>
-      {formatarInteiro(Math.abs(valor))}
-      <span className="sr-only">{subiu ? ' posições acima' : ' posições abaixo'} da ordem de chegada</span>
+    <span className={estilos.movimento} data-subiu={valor > 0 || undefined}>
+      {valor === 0
+        ? 'Sem mudança'
+        : `${valor > 0 ? 'Subiu' : 'Desceu'} ${formatarInteiro(mudanca)} ${mudanca === 1 ? 'posição' : 'posições'}`}
     </span>
   )
 }
 
 function Lista({
   fichas,
-  capacidade,
-  ordem,
-  filtrado,
+  indiceCorte,
   aoAbrir,
 }: {
   fichas: FichaResumo[]
-  capacidade: number
-  ordem: Ordem
-  filtrado: boolean
+  indiceCorte: number
   aoAbrir: (casoId: string) => void
 }) {
-  const nenhumaHoje = !fichas[0]?.dentroCapacidade
   return (
     <div className={estilos.bandeja}>
       <div className={estilos.cabecalhoLista} aria-hidden="true">
         <span>Pos.</span>
-        <span>Pedido · tipo</span>
+        <span>Problema · Pedido</span>
         <span>Prazo</span>
         <span className={estilos.direita}>Risco estimado</span>
-        <span>vs. chegada</span>
-        <span />
+        <span>Mudança na fila</span>
+        <span>Ação</span>
       </div>
-      {nenhumaHoje && (
-        <p className={estilos.foraDoCorte}>
-          Nenhuma ficha deste recorte entra no corte de hoje ({capacidade} primeiras na ordem por {ordem}).
-        </p>
-      )}
       <ol className={estilos.lista}>
-        {fichas.map((f, i) => {
-          const divisoria = i > 0 && fichas[i - 1].dentroCapacidade && !f.dentroCapacidade
-          return (
-            <Fragment key={f.id}>
-              {divisoria && (
-                <li className={estilos.divisoria} aria-label={`Fim da capacidade de hoje: ${capacidade} fichas`}>
-                  <span className="mono">HOJE:: ATÉ AQUI</span>
-                  <span className="mono">{filtrado ? `corte global de ${capacidade}` : `${capacidade} fichas`}</span>
-                </li>
-              )}
-              <li style={{ animationDelay: `${Math.min(i, 12) * 18}ms` }} className={estilos.item}>
-                <Link
-                  href={`/fila/${encodeURIComponent(f.id)}`}
-                  className={estilos.ficha}
-                  data-fora={!f.dentroCapacidade || undefined}
-                  data-caso={f.id}
-                  onClick={() => aoAbrir(f.id)}
-                  aria-label={`Posição ${f.posicao}, pedido ${f.pedidoId}, ${rotuloTipo(f.tipoExcecao)}, risco ${formatarMoeda(f.riscoEstimado)}${f.dentroCapacidade ? ', cabe hoje' : ''}. Abrir dossiê`}
-                >
-                  <span className={`${estilos.posicao} mono`}>{String(f.posicao).padStart(3, '0')}</span>
-                  <span className={estilos.identidade}>
-                    <span className={`${estilos.pedido} mono`}>
-                      {f.pedidoId}
-                      {f.casos.length > 1 && <span className={estilos.mais}>+{f.casos.length - 1}</span>}
-                    </span>
-                    <span className={estilos.tipo}>{rotuloTipo(f.tipoExcecao)}</span>
+        {fichas.map((f, i) => (
+          <Fragment key={f.id}>
+            <li className={estilos.item}>
+              <Link
+                href={`/fila/${encodeURIComponent(f.id)}`}
+                className={estilos.ficha}
+                data-caso={f.id}
+                onNavigate={() => aoAbrir(f.id)}
+                aria-label={`Abrir dossiê do ${f.pedidoId}`}
+                aria-describedby={`detalhes-${f.id} risco-${f.id}`}
+              >
+                <span className={`${estilos.posicao} mono`}>{String(f.posicao).padStart(3, '0')}</span>
+                <span className={estilos.identidade} id={`detalhes-${f.id}`}>
+                  <span className={estilos.tipo}>{rotuloTipo(f.tipoExcecao)}</span>
+                  <span className={`${estilos.pedido} mono`}>
+                    {f.pedidoId}
+                    {f.casos.length > 1 && <span className={estilos.mais}>+{f.casos.length - 1}</span>}
                   </span>
-                  <span className={estilos.prazo} data-atrasado={f.situacaoPrazo === 'atrasado' || undefined}>
-                    {f.situacaoPrazo === 'atrasado' ? `${f.diasUteisAtraso} d.u. de atraso` : 'No prazo'}
-                  </span>
-                  <span className={`${estilos.risco} ${estilos.direita}`}>{formatarMoeda(f.riscoEstimado)}</span>
-                  <Movimento valor={f.movimento} />
-                  <span className={estilos.abrir} aria-hidden="true">
-                    {f.dentroCapacidade ? <span className={estilos.hoje}>HOJE</span> : null}→
-                  </span>
-                </Link>
-              </li>
-            </Fragment>
-          )
-        })}
+                </span>
+                <span className={estilos.prazo} data-atrasado={f.situacaoPrazo === 'atrasado' || undefined}>
+                  {f.situacaoPrazo === 'atrasado' ? `${f.diasUteisAtraso} d.u. de atraso` : 'No prazo'}
+                </span>
+                <span className={`${estilos.risco} ${estilos.direita}`} id={`risco-${f.id}`}>
+                  <span className="sr-only">Risco estimado </span>
+                  {formatarMoeda(f.riscoEstimado)}
+                </span>
+                <Movimento valor={f.movimento} />
+                <span className={estilos.abrir} aria-hidden="true">
+                  Abrir dossiê
+                </span>
+              </Link>
+            </li>
+            {i === indiceCorte && <li className={estilos.divisoria}>Até aqui cabe hoje</li>}
+          </Fragment>
+        ))}
       </ol>
     </div>
   )

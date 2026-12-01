@@ -11,6 +11,7 @@ import {
 } from '#front/formatacao.ts'
 import { rotuloTipo } from '#front/rotulos.ts'
 import estilos from './Landing.module.css'
+import { MovelArquivo } from './MovelArquivo.tsx'
 
 export interface DadosLanding {
   /** Fila global da demo (topo por prioridade); `null` se o snapshot não for fictício. */
@@ -33,17 +34,9 @@ const investigacaoRegistrada = {
     'Olá! Estamos verificando uma ocorrência no pedido DEMO-181. O pedido foi registrado em 02/01/2026. Consta um registro de entrega em 09/01/2026. Você pode nos contar o que aconteceu para ajudar na verificação?',
 }
 
-function Cta({
-  variante = 'tinta',
-  href = APP,
-  children,
-}: {
-  variante?: 'tinta' | 'fita'
-  href?: string
-  children?: React.ReactNode
-}) {
+function Cta({ variante = 'tinta', children }: { variante?: 'tinta' | 'fita'; children?: React.ReactNode }) {
   return (
-    <Link href={href} className={estilos.cta} data-variante={variante}>
+    <Link href={APP} className={estilos.cta} data-variante={variante}>
       {children ?? 'Experimentar a GoFicha'}
       <span aria-hidden="true" className={estilos.ctaSeta}>
         →
@@ -103,7 +96,6 @@ function Abertura() {
             Como funciona
           </a>
         </div>
-        <p className={estilos.semLogin}>Sem login. Todos os pedidos da demonstração são fictícios.</p>
       </div>
 
       <div className={estilos.palco} aria-hidden="true">
@@ -370,13 +362,6 @@ function Caso({ dossie, padroes }: { dossie: Dossie; padroes: Padroes }) {
             </p>
           </li>
         </ol>
-
-        <div className={estilos.casoRodape}>
-          <Cta href={`/fila/${encodeURIComponent(dossie.id)}`}>Abrir este caso na GoFicha</Cta>
-          <p>
-            Na aplicação, busque <span className="mono">{dossie.pedidoId}</span> na Fila ou abra o lote em Padrões.
-          </p>
-        </div>
       </div>
     </section>
   )
@@ -386,26 +371,17 @@ function Convite() {
   return (
     <section className={estilos.convite} aria-labelledby="titulo-convite">
       <div className={estilos.conviteInterno}>
-        <div className={estilos.conviteArte} aria-hidden="true">
-          <Image
-            src="/fichinha/concluido.png"
-            alt=""
-            width={910}
-            height={720}
-            className={estilos.mascoteFinal}
-            sizes="240px"
-          />
-        </div>
         <div>
           <h2 id="titulo-convite" className={estilos.tituloSecao}>
-            A fila de hoje já está separada.
+            Abra um pedido. Investigue com o Fichinha.
           </h2>
-          <p className={estilos.conviteTexto}>Entre sem login e abra o primeiro dossiê.</p>
-          <Cta variante="fita" />
+          <p className={estilos.conviteTexto}>Entre sem login e veja o panorama da operação.</p>
+          <Cta variante="fita">Abrir visão geral</Cta>
         </div>
+        <MovelArquivo />
       </div>
       <footer className={estilos.rodape}>
-        <span>GoFicha · projeto para o Desafio AI-First do Gogroup.</span>
+        <span>GoFicha</span>
         <span>Todos os pedidos exibidos são fictícios.</span>
       </footer>
     </section>
