@@ -76,6 +76,11 @@ export function PainelPadroes() {
 
   const dados = padroes.estado === 'pronto' ? padroes.dados : null
 
+  // A folha mantém o último resultado, esmaecido, enquanto o próximo carrega; ao chegar, ele entra com uma troca curta.
+  const [ultimo, setUltimo] = useState<Padroes | null>(null)
+  if (dados && dados !== ultimo) setUltimo(dados)
+  const exibido = dados ?? (padroes.estado === 'carregando' ? ultimo : null)
+
   return (
     <div className={estilos.pagina}>
       <header className={estilos.cabecalho}>
@@ -114,7 +119,7 @@ export function PainelPadroes() {
       <Fichario frequencias={frequencias} selecionado={tipo} aoEscolher={escolherTipo}>
         <section className={estilos.resultado} aria-label="Resultado da análise" aria-busy={!dados}>
           {padroes.estado === 'carregando' && (
-            <p className={estilos.estado} role="status">
+            <p className={exibido ? 'sr-only' : estilos.estado} role="status">
               Procurando concentrações…
             </p>
           )}
@@ -126,7 +131,15 @@ export function PainelPadroes() {
               </button>
             </div>
           )}
-          {dados && <ResultadoPadrao padroes={dados} periodo={periodoDe(dados)} />}
+          {exibido && (
+            <div
+              key={[exibido.tipo, exibido.dimensao, exibido.inicio, exibido.fim].join('|')}
+              className={estilos.troca}
+              data-atualizando={!dados || undefined}
+            >
+              <ResultadoPadrao padroes={exibido} periodo={periodoDe(exibido)} />
+            </div>
+          )}
         </section>
       </Fichario>
     </div>

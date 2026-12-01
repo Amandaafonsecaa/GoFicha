@@ -187,6 +187,25 @@ export function FilaPedidos() {
     })
   }
 
+  // A animação de troca de ordem vale só para a carga que trouxe a nova ordem: filtrar ou paginar não a repete.
+  const [ordemExibida, setOrdemExibida] = useState<{
+    alvo: string
+    ordem: Ordem
+    trocou: boolean
+    primeira: boolean
+  } | null>(null)
+  if (estado.fase === 'pronto' && ordemExibida?.alvo !== alvo) {
+    setOrdemExibida({
+      alvo,
+      ordem,
+      trocou: ordemExibida !== null && ordemExibida.ordem !== ordem,
+      primeira: ordemExibida === null,
+    })
+  }
+  const exibicao = ordemExibida?.alvo === alvo ? ordemExibida : null
+  const reordenada = !!exibicao?.trocou
+  const primeiraCarga = !!exibicao?.primeira
+
   const fila = estado.fase === 'pronto' ? estado.fila : null
 
   return (
@@ -224,6 +243,8 @@ export function FilaPedidos() {
           }
           limpar={limparFiltros}
           aoAbrir={aoAbrir}
+          reordenada={reordenada}
+          primeiraCarga={primeiraCarga}
         />
       )}
     </div>
@@ -282,6 +303,8 @@ function Resultados({
   proxima,
   limpar,
   aoAbrir,
+  reordenada,
+  primeiraCarga,
 }: {
   fila: Fila
   ordem: Ordem
@@ -292,6 +315,8 @@ function Resultados({
   proxima?: () => void
   limpar: () => void
   aoAbrir: (casoId: string) => void
+  reordenada: boolean
+  primeiraCarga: boolean
 }) {
   const noCorte = fila.contribuicaoRecorte[ordem].quantidade
   const inicio = (pagina - 1) * PAGINA
@@ -318,7 +343,13 @@ function Resultados({
       </div>
       {fila.fichas.length > 0 ? (
         <>
-          <Lista fichas={fila.fichas} indiceCorte={mostrarDivisoria ? indiceCorte : -1} aoAbrir={aoAbrir} />
+          <Lista
+            fichas={fila.fichas}
+            indiceCorte={mostrarDivisoria ? indiceCorte : -1}
+            aoAbrir={aoAbrir}
+            reordenada={reordenada}
+            primeiraCarga={primeiraCarga}
+          />
           {(anterior || proxima) && (
             <div className={estilos.rodapeLista}>
               <Paginacao fila={fila} pagina={pagina} anterior={anterior} proxima={proxima} rodape />
@@ -477,13 +508,21 @@ function Lista({
   fichas,
   indiceCorte,
   aoAbrir,
+  reordenada,
+  primeiraCarga,
 }: {
   fichas: FichaResumo[]
   indiceCorte: number
   aoAbrir: (casoId: string) => void
+  reordenada: boolean
+  primeiraCarga: boolean
 }) {
   return (
-    <div className={estilos.bandeja}>
+    <div
+      className={estilos.bandeja}
+      data-reordenada={reordenada || undefined}
+      data-primeira={primeiraCarga || undefined}
+    >
       <div className={estilos.cabecalhoLista} aria-hidden="true">
         <span>Pos.</span>
         <span>Problema · Pedido</span>

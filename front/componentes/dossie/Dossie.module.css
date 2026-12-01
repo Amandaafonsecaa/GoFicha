@@ -410,6 +410,30 @@
   background: var(--fita);
   box-shadow: 0 0 0 6px rgb(212 191 92 / 35%);
 }
+/* Ao selecionar uma evidência, o marco ligado a ela solta um anel uma vez: o vínculo aparece na hora. */
+.reguaMarco[data-destaque] .reguaPonto::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border: 2px solid var(--fita-tinta);
+  border-radius: 50%;
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .reguaMarco[data-destaque] .reguaPonto::after {
+    animation: sinalizar 900ms var(--curva) 2;
+  }
+}
+@keyframes sinalizar {
+  from {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(3.2);
+  }
+}
 
 .reguaRotulo {
   position: absolute;

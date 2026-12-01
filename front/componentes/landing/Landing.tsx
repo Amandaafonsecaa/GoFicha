@@ -10,8 +10,11 @@ import {
   moedaOuIndisponivel,
 } from '#front/formatacao.ts'
 import { rotuloTipo } from '#front/rotulos.ts'
+import { itemRevelado } from '#front/componentes/comum/item-revelado.ts'
+import { Revelar } from '#front/componentes/comum/Revelar.tsx'
 import estilos from './Landing.module.css'
 import { MovelArquivo } from './MovelArquivo.tsx'
+import { TrilhoGaveta } from './TrilhoGaveta.tsx'
 
 export interface DadosLanding {
   /** Fila global da demo (topo por prioridade); `null` se o snapshot não for fictício. */
@@ -132,8 +135,8 @@ function ComoFunciona({ fila, caso }: { fila: Fila | null; caso: DadosLanding['c
           Do que importa hoje à causa que se repete.
         </h2>
 
-        <ol className={estilos.passos}>
-          <li className={estilos.passo}>
+        <Revelar como="ol" className={estilos.passos} duracao={600} intervalo={180}>
+          <li className={estilos.passo} {...itemRevelado(0)}>
             <span className={`${estilos.passoNumero} mono`}>N°01</span>
             <h3>Veja o que merece atenção.</h3>
             <p>
@@ -173,7 +176,7 @@ function ComoFunciona({ fila, caso }: { fila: Fila | null; caso: DadosLanding['c
             </div>
           </li>
 
-          <li className={estilos.passo}>
+          <li className={estilos.passo} {...itemRevelado(1)}>
             <span className={`${estilos.passoNumero} mono`}>N°02</span>
             <h3>Investigue com o Fichinha.</h3>
             <p>
@@ -198,7 +201,7 @@ function ComoFunciona({ fila, caso }: { fila: Fila | null; caso: DadosLanding['c
             </div>
           </li>
 
-          <li className={estilos.passo}>
+          <li className={estilos.passo} {...itemRevelado(2)}>
             <span className={`${estilos.passoNumero} mono`}>N°03</span>
             <h3>Encontre padrões.</h3>
             <p>Explore concentrações entre as exceções e abra a Fila com o recorte correspondente.</p>
@@ -226,7 +229,7 @@ function ComoFunciona({ fila, caso }: { fila: Fila | null; caso: DadosLanding['c
               )}
             </div>
           </li>
-        </ol>
+        </Revelar>
       </div>
     </section>
   )
@@ -271,8 +274,8 @@ function Caso({ dossie, padroes }: { dossie: Dossie; padroes: Padroes }) {
           <span className={estilos.seloFicticio}>Exemplo com dados fictícios</span>
         </div>
 
-        <ol className={estilos.historia}>
-          <li className={estilos.quadro}>
+        <Revelar como="ol" className={estilos.historia} duracao={600} intervalo={180}>
+          <li className={estilos.quadro} {...itemRevelado(0)}>
             <span className={`${estilos.quadroNumero} mono`}>1 · A ficha</span>
             <article className={estilos.ficha}>
               <span className={`${estilos.fichaAba} mono`} aria-hidden="true">
@@ -315,7 +318,7 @@ function Caso({ dossie, padroes }: { dossie: Dossie; padroes: Padroes }) {
             </p>
           </li>
 
-          <li className={estilos.quadro}>
+          <li className={estilos.quadro} {...itemRevelado(1)}>
             <span className={`${estilos.quadroNumero} mono`}>2 · A evidência</span>
             {entrega && fatoEntrega && (
               <div className={estilos.recorte}>
@@ -342,7 +345,7 @@ function Caso({ dossie, padroes }: { dossie: Dossie; padroes: Padroes }) {
             <p className={estilos.quadroLegenda}>Cada número aponta o campo ou a regra de onde veio.</p>
           </li>
 
-          <li className={estilos.quadro}>
+          <li className={estilos.quadro} {...itemRevelado(2)}>
             <span className={`${estilos.quadroNumero} mono`}>3 · A ação sugerida</span>
             <div className={estilos.acao}>
               <span className={estilos.carimboTracejado}>Sugestão · a confirmar</span>
@@ -361,7 +364,7 @@ function Caso({ dossie, padroes }: { dossie: Dossie; padroes: Padroes }) {
               na hora e pode variar; a equipe revisa antes de agir.
             </p>
           </li>
-        </ol>
+        </Revelar>
       </div>
     </section>
   )
@@ -370,16 +373,18 @@ function Caso({ dossie, padroes }: { dossie: Dossie; padroes: Padroes }) {
 function Convite() {
   return (
     <section className={estilos.convite} aria-labelledby="titulo-convite">
-      <div className={estilos.conviteInterno}>
-        <div>
-          <h2 id="titulo-convite" className={estilos.tituloSecao}>
-            Abra um pedido. Investigue com o Fichinha.
-          </h2>
-          <p className={estilos.conviteTexto}>Entre sem login e veja o panorama da operação.</p>
-          <Cta variante="fita">Abrir visão geral</Cta>
+      <TrilhoGaveta>
+        <div className={estilos.conviteInterno}>
+          <div>
+            <h2 id="titulo-convite" className={estilos.tituloSecao}>
+              Abra um pedido. Investigue com o Fichinha.
+            </h2>
+            <p className={estilos.conviteTexto}>Entre sem login e veja o panorama da operação.</p>
+            <Cta variante="fita">Abrir visão geral</Cta>
+          </div>
+          <MovelArquivo />
         </div>
-        <MovelArquivo />
-      </div>
+      </TrilhoGaveta>
       <footer className={estilos.rodape}>
         <span>GoFicha</span>
         <span>Todos os pedidos exibidos são fictícios.</span>

@@ -230,6 +230,21 @@ select {
   }
 }
 
+/*
+ * Revelação em sequência (componente Revelar): os itens com [data-revelar-item] entram em ordem de leitura quando o
+ * grupo chega à tela, uma vez por visita. Só opacidade e deslocamento: o espaço de cada item fica reservado. Ajuste
+ * por grupo com --revelar-duracao e --revelar-intervalo; a posição do item vem de --ordem.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  [data-revelar='pendente'] [data-revelar-item] {
+    opacity: 0;
+  }
+  [data-revelar='visivel'] [data-revelar-item] {
+    animation: entrar var(--revelar-duracao, 480ms) var(--curva) calc(var(--ordem, 0) * var(--revelar-intervalo, 140ms))
+      both;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
