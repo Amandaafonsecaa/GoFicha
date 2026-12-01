@@ -1,6 +1,7 @@
 import { acoesAplicaveis } from '#back/dominio/acoes.ts'
 import type { Dossie, Fato } from '#back/aplicacao/contratos.ts'
 import { prepararComunicacao } from '#back/aplicacao/analise/rascunho.ts'
+import { rotuloTipo } from '#back/aplicacao/rotulos.ts'
 
 const rotulos: Record<string, string> = {
   'pedidos_excecao.data_pedido': 'Data do pedido',
@@ -16,19 +17,25 @@ const rotulos: Record<string, string> = {
   'regra.atrasoDiasUteis': 'Dias úteis de atraso',
   'regra.prazoSla': 'Prazo recalculado pelo SLA',
   'snapshot.dataReferencia': 'Data de referência',
-  'regra.risco': 'Score estimado de risco',
+  'regra.risco': 'Valor estimado em risco',
   'regra.cancelamento': 'Probabilidade atual estimada de cancelamento por atraso',
 }
 
+const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
+const percentual = new Intl.NumberFormat('pt-BR', { style: 'percent' })
+
+function formatarValor({ fonte, valor }: Fato) {
+  if (fonte === 'regra.cancelamento') return percentual.format(Number(valor))
+  if (fonte === 'regra.risco' || fonte === 'pedidos_excecao.valor') return moeda.format(Number(valor))
+  if (fonte === 'pedidos_excecao.tipo_excecao') return rotuloTipo(String(valor))
+  if (typeof valor === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(valor)) return valor.split('-').reverse().join('/')
+  return String(valor)
+}
+
+/** Texto do fato para a equipe: rótulo da fonte e valor formatado (datas, moeda, percentual e tipo). */
 export function rotularFato(fato: Fato) {
   if (fato.fonte.startsWith('padroes.')) return String(fato.valor)
-  const valor =
-    fato.fonte === 'regra.cancelamento'
-      ? new Intl.NumberFormat('pt-BR', { style: 'percent' }).format(Number(fato.valor))
-      : ['regra.risco', 'pedidos_excecao.valor'].includes(fato.fonte)
-        ? new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(fato.valor))
-        : String(fato.valor)
-  return `${rotulos[fato.fonte] ?? fato.fonte}: ${valor}`
+  return `${rotulos[fato.fonte] ?? fato.fonte}: ${formatarValor(fato)}`
 }
 
 export function montarContexto(dossie: Dossie) {

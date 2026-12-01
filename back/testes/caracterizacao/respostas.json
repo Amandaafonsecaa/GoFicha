@@ -17279,12 +17279,12 @@
       "dataReferencia": "2026-01-20",
       "simulado": true,
       "status": "completed",
-      "oQueAconteceu": "Data do pedido: 2026-01-02",
+      "oQueAconteceu": "Data do pedido: 02/01/2026",
       "evidencias": [
         {
           "id": "evidencia:caso_970d921aba0360fdfcb17f852e7b185e621ecfbb6f12a7e2306263ca5f0a5ad6:pedido",
           "fatoId": "caso_970d921aba0360fdfcb17f852e7b185e621ecfbb6f12a7e2306263ca5f0a5ad6:pedido",
-          "texto": "Data do pedido: 2026-01-02",
+          "texto": "Data do pedido: 02/01/2026",
           "fonte": "pedidos_excecao.data_pedido",
           "natureza": "registrado",
           "carimbo": "CONFIRMADO",
@@ -17296,7 +17296,7 @@
       ],
       "proximoPasso": {
         "acaoId": "contatar_cliente",
-        "justificativa": "Avaliar contato para esclarecer a exceção. Evidência: Data do pedido: 2026-01-02. Sujeito à revisão da equipe.",
+        "justificativa": "Avaliar contato para esclarecer a exceção. Evidência: Data do pedido: 02/01/2026. Sujeito à revisão da equipe.",
         "custo": 7,
         "requerRevisaoHumana": true,
         "mensagemSugerida": "Olá! Estamos verificando uma ocorrência no pedido DEMO-001. Você pode nos contar o que aconteceu para ajudar na verificação?"
