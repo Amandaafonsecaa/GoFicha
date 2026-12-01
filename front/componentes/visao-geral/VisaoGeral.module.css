@@ -1,0 +1,559 @@
+.pagina {
+  display: grid;
+  gap: 20px;
+  animation: entrar var(--medio) var(--curva);
+}
+
+.cabecalho {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 24px;
+  margin-bottom: 4px;
+}
+
+.titulo {
+  font-size: 40px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+  margin-top: 6px;
+}
+
+.ficticio {
+  margin: 0;
+  max-width: 320px;
+  color: var(--grafite);
+  font-size: 13px;
+  text-align: right;
+}
+
+/* ---------- Cartões ---------- */
+.cartaoGrafico,
+.cartao {
+  background: var(--painel);
+  border: 1px solid var(--linha);
+  border-radius: 14px;
+  padding: 24px;
+}
+
+.cartaoGrafico {
+  padding: 28px 28px 20px;
+}
+
+.duasColunas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 20px;
+}
+
+.subtitulo {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin-bottom: 14px;
+}
+
+.cartaoTopo {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.linkDiscreto {
+  color: var(--grafite);
+  font-size: 14px;
+  text-decoration: none;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.linkDiscreto:hover {
+  color: var(--texto);
+}
+
+/* ---------- Gráfico ---------- */
+.graficoTopo {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 24px;
+  margin-bottom: 20px;
+}
+
+.graficoTitulo {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.graficoSub {
+  margin: 4px 0 0;
+  color: var(--grafite);
+  font-size: 14px;
+  max-width: 520px;
+}
+
+.navSemana {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--linha);
+  border-radius: 999px;
+  flex: none;
+}
+
+.seta {
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
+  font-size: 20px;
+  cursor: pointer;
+  color: var(--texto);
+}
+.seta:hover:not(:disabled) {
+  background: var(--folha-escura);
+}
+.seta:disabled {
+  color: var(--linha-forte);
+  cursor: default;
+}
+
+.intervalo {
+  min-width: 118px;
+  text-align: center;
+  font-size: 13px;
+}
+
+.graficoArea {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: 28px;
+  align-items: stretch;
+}
+
+.grafico {
+  min-width: 0;
+}
+
+.colunas {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  padding-left: 36px;
+}
+
+.grade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 28px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.grade span {
+  position: relative;
+  border-top: 1px dashed var(--linha);
+}
+.grade span:last-child {
+  border-top: 1px solid var(--linha-forte);
+}
+.grade span::before {
+  content: attr(data-valor);
+  position: absolute;
+  left: 0;
+  top: -9px;
+  font-family: var(--fonte-mono), monospace;
+  font-size: 11px;
+  color: var(--grafite);
+  background: var(--painel);
+  padding-right: 6px;
+}
+
+.coluna {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border-radius: 10px;
+  transition: background var(--rapido) ease;
+}
+
+.coluna[data-ativo] {
+  background: rgb(255 255 255 / 3.5%);
+}
+
+.totalDia {
+  height: 28px;
+  display: flex;
+  align-items: flex-end;
+  padding-bottom: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--texto);
+}
+
+.trilho {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  justify-content: center;
+}
+
+.pilha {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  width: min(48px, 62%);
+  transform-origin: bottom;
+  animation: crescer 420ms var(--curva) both;
+}
+
+@keyframes crescer {
+  from {
+    transform: scaleY(0.2);
+    opacity: 0;
+  }
+}
+
+.segmento {
+  display: grid;
+  place-items: center;
+  min-height: 2px;
+  flex-shrink: 0;
+  border-radius: 2px;
+  text-decoration: none;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  text-shadow: 0 1px 1px rgb(0 0 0 / 45%);
+  transition: filter var(--rapido) ease;
+}
+span.segmento {
+  cursor: default;
+}
+
+.segmento:last-child {
+  border-radius: 4px 4px 2px 2px;
+}
+a.segmento:hover {
+  filter: brightness(1.18);
+  outline: 2px solid var(--texto);
+  outline-offset: 1px;
+}
+
+.dia {
+  display: grid;
+  justify-items: center;
+  gap: 0;
+  width: 100%;
+  min-height: 52px;
+  margin-top: 8px;
+  padding: 6px 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--grafite);
+  cursor: pointer;
+  font-size: 12px;
+}
+.dia .semana {
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--texto);
+  text-transform: capitalize;
+}
+.coluna[data-ativo] .dia {
+  color: var(--texto);
+}
+.coluna[data-ativo] .dia .semana {
+  color: var(--fita);
+}
+.dia:hover {
+  background: var(--folha-escura);
+}
+
+.legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 18px 0 0 36px;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--grafite);
+}
+.legenda li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.amostra {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex: none;
+}
+
+/* ---------- Detalhe do dia ---------- */
+.detalhe {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px;
+  border-radius: 12px;
+  background: var(--mesa);
+  border: 1px solid var(--linha);
+}
+.detalhe :global(.rotulo-mono) {
+  margin: 0;
+}
+
+.detalheNumero {
+  margin: 0;
+  font-family: var(--fonte-titulo), sans-serif;
+  font-weight: 800;
+  font-size: 44px;
+  letter-spacing: -0.05em;
+  line-height: 1;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.detalheNumero span {
+  font-family: var(--fonte-texto), sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--grafite);
+}
+
+.detalheLista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+  max-height: 220px;
+  overflow: auto;
+}
+
+.detalheLink {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 0 8px;
+  border-radius: 6px;
+  text-decoration: none;
+  font-size: 14px;
+}
+.detalheLink:hover {
+  background: var(--folha-escura);
+}
+.detalheTipo {
+  flex: 1;
+}
+
+.detalheVazio {
+  margin: 0;
+  color: var(--grafite);
+  font-size: 14px;
+}
+
+.detalheRodape {
+  margin: auto 0 0;
+  font-size: 12px;
+  color: var(--grafite);
+}
+
+/* ---------- Faixa de semanas (estilo app de hábitos) ---------- */
+.faixaSemanas {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--linha);
+}
+.faixaSemanas ol {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.semanaMini {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 28px;
+  height: 44px;
+  padding: 6px 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+}
+.semanaMini span {
+  display: block;
+  width: 12px;
+  border-radius: 2px;
+  background: var(--linha-forte);
+}
+.semanaMini:hover span {
+  background: var(--grafite);
+}
+.semanaMini[aria-current] span {
+  background: var(--fita);
+}
+
+/* ---------- Cobertura ---------- */
+.coberturaNumero {
+  margin: 0;
+  font-family: var(--fonte-titulo), sans-serif;
+  font-weight: 800;
+  font-size: 40px;
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+
+.coberturaTexto {
+  margin: 8px 0 18px;
+  color: var(--grafite);
+  font-size: 14px;
+}
+.coberturaTexto strong {
+  color: var(--texto);
+}
+
+.comparacao {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+.comparacao div {
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  align-items: center;
+  gap: 12px;
+}
+.comparacao dt {
+  font-size: 14px;
+  color: var(--grafite);
+}
+.comparacao [data-destaque] dt {
+  color: var(--texto);
+  font-weight: 600;
+}
+.comparacao dd {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 1fr 104px;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+}
+.comparacao dd :global(.mono) {
+  text-align: right;
+}
+
+.barraCobertura {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--mesa);
+  overflow: hidden;
+}
+.barraCobertura span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--grafite);
+  transform-origin: left;
+  animation: encher 520ms var(--curva) both;
+}
+.comparacao [data-destaque] .barraCobertura span {
+  background: var(--fita);
+}
+
+@keyframes encher {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.notaPequena {
+  margin: 16px 0 0;
+  font-size: 12px;
+  color: var(--grafite);
+}
+
+/* ---------- Topo da fila ---------- */
+.topo {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.topoFicha {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--papel);
+  color: var(--tinta);
+  text-decoration: none;
+  transition: transform var(--rapido) var(--curva);
+}
+.topoFicha:hover {
+  transform: translateX(3px);
+}
+
+.topoPosicao {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--grafite-papel);
+}
+
+.topoTexto {
+  display: grid;
+  min-width: 0;
+}
+.topoTexto strong {
+  font-size: 15px;
+}
+.topoTexto :global(.mono) {
+  font-size: 12px;
+  color: var(--grafite-papel);
+}
+
+.topoRisco {
+  font-family: var(--fonte-titulo), sans-serif;
+  font-weight: 800;
+  font-size: 18px;
+  letter-spacing: -0.02em;
+}
+
+.topoSeta {
+  color: var(--grafite-papel);
+}
+
+@media (max-width: 960px) {
+  .duasColunas,
+  .graficoArea {
+    grid-template-columns: 1fr;
+  }
+}
