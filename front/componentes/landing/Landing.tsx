@@ -34,17 +34,9 @@ const investigacaoRegistrada = {
     'Olá! Estamos verificando uma ocorrência no pedido DEMO-181. O pedido foi registrado em 02/01/2026. Consta um registro de entrega em 09/01/2026. Você pode nos contar o que aconteceu para ajudar na verificação?',
 }
 
-function Cta({
-  variante = 'tinta',
-  href = APP,
-  children,
-}: {
-  variante?: 'tinta' | 'fita'
-  href?: string
-  children?: React.ReactNode
-}) {
+function Cta({ variante = 'tinta', children }: { variante?: 'tinta' | 'fita'; children?: React.ReactNode }) {
   return (
-    <Link href={href} className={estilos.cta} data-variante={variante}>
+    <Link href={APP} className={estilos.cta} data-variante={variante}>
       {children ?? 'Experimentar a GoFicha'}
       <span aria-hidden="true" className={estilos.ctaSeta}>
         →
@@ -383,10 +375,8 @@ function Convite() {
           <h2 id="titulo-convite" className={estilos.tituloSecao}>
             Abra um pedido. Investigue com o Fichinha.
           </h2>
-          <p className={estilos.conviteTexto}>Entre sem login e abra o primeiro dossiê.</p>
-          <Cta variante="fita" href="/fila">
-            Abrir fila de pedidos
-          </Cta>
+          <p className={estilos.conviteTexto}>Entre sem login e veja o panorama da operação.</p>
+          <Cta variante="fita">Abrir visão geral</Cta>
         </div>
         <MovelArquivo />
       </div>
