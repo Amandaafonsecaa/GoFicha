@@ -36,14 +36,6 @@
   margin-top: 6px;
 }
 
-.ficticio {
-  margin: 0;
-  max-width: 320px;
-  color: var(--grafite);
-  font-size: 13px;
-  text-align: right;
-}
-
 /* ---------- Cartões ---------- */
 .cartaoGrafico,
 .cartao {
@@ -104,11 +96,11 @@
   letter-spacing: -0.02em;
 }
 
-.graficoSub {
-  margin: 4px 0 0;
-  color: var(--grafite);
-  font-size: 14px;
-  max-width: 520px;
+.graficoCabecalho {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
 }
 
 .navSemana {
@@ -553,12 +545,6 @@ a.segmento:hover {
   }
 }
 
-.notaPequena {
-  margin: 16px 0 0;
-  font-size: 12px;
-  color: var(--grafite);
-}
-
 /* ---------- Topo da fila ---------- */
 .topo {
   list-style: none;
@@ -646,5 +632,49 @@ a.segmento:hover {
   .duasColunas,
   .graficoArea {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .pagina,
+  .duasColunas,
+  .graficoArea {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cabecalho,
+  .graficoTopo {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .titulo {
+    font-size: 32px;
+  }
+
+  .cartaoGrafico,
+  .cartao {
+    padding: 14px;
+  }
+
+  .comparacao div {
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .comparacao dd {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+
+  .topoFicha {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 4px 8px;
+    padding: 10px;
+  }
+
+  .topoAbrir {
+    grid-column: 2 / -1;
   }
 }

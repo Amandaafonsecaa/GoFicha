@@ -30,7 +30,6 @@ const APP = '/visao-geral'
  * O custo exibido vem da nota de custo do dossiê (regra da aplicação), não deste trecho.
  */
 const investigacaoRegistrada = {
-  data: '2026-12-01',
   acao: 'Contatar o cliente',
   justificativa: 'Avaliar contato para esclarecer a exceção.',
   mensagem:
@@ -313,9 +312,6 @@ function Caso({ dossie, padroes }: { dossie: Dossie; padroes: Padroes }) {
               </dl>
               {dossie.dentroCapacidadePrioridade && <span className={estilos.carimboHoje}>CABE HOJE</span>}
             </article>
-            <p className={estilos.quadroLegenda}>
-              Subiu {dossie.movimento} posições em relação à chegada e entra no corte do dia.
-            </p>
           </li>
 
           <li className={estilos.quadro} {...itemRevelado(1)}>
@@ -342,7 +338,6 @@ function Caso({ dossie, padroes }: { dossie: Dossie; padroes: Padroes }) {
                 <span className={estilos.pistaNota}>Concentração para investigar, não causa comprovada.</span>
               </div>
             )}
-            <p className={estilos.quadroLegenda}>Cada número aponta o campo ou a regra de onde veio.</p>
           </li>
 
           <li className={estilos.quadro} {...itemRevelado(2)}>
@@ -359,10 +354,6 @@ function Caso({ dossie, padroes }: { dossie: Dossie; padroes: Padroes }) {
                 {investigacaoRegistrada.mensagem}
               </blockquote>
             </div>
-            <p className={estilos.quadroLegenda}>
-              Trecho de uma investigação do Fichinha em {formatarData(investigacaoRegistrada.data)}. A resposta é gerada
-              na hora e pode variar; a equipe revisa antes de agir.
-            </p>
           </li>
         </Revelar>
       </div>

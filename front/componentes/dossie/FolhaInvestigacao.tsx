@@ -7,7 +7,7 @@ import { Fichinha } from '#front/componentes/comum/Fichinha.tsx'
 import { formatarData, formatarMoeda, formatarPercentual } from '#front/formatacao.ts'
 import { motivosDegradacao, rotuloFonte, rotulosAcao, rotuloTipo } from '#front/rotulos.ts'
 import type { EstadoInvestigacao } from './Dossie.tsx'
-import { ReguaDoTempo } from './LinhaDoTempo.tsx'
+import { ListaDeMarcos, ReguaDoTempo } from './LinhaDoTempo.tsx'
 import estilos from './Dossie.module.css'
 
 const etapas = [
@@ -171,6 +171,9 @@ function Resultado({
 
       <div className={estilos.reguaFixa}>
         <ReguaDoTempo dossie={dossie} destaque={evidencia} compacta />
+        <div className={estilos.marcosInvestigacao}>
+          <ListaDeMarcos dossie={dossie} destaque={evidencia} />
+        </div>
       </div>
 
       <div>

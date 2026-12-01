@@ -1,0 +1,50 @@
+.raiz {
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+.botao {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--grafite);
+  cursor: pointer;
+}
+
+.botao span {
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font:
+    600 12px / 1 var(--fonte-mono),
+    monospace;
+}
+
+.botao:hover,
+.botao[aria-expanded='true'] {
+  color: var(--fita);
+}
+
+.texto {
+  position: absolute;
+  inset-inline-start: 0;
+  top: 100%;
+  z-index: 10;
+  width: min(100%, 340px);
+  padding: 12px 14px;
+  border: 1px solid var(--linha-forte);
+  border-radius: 8px;
+  background: var(--mesa-elevada);
+  box-shadow: 0 8px 20px rgb(0 0 0 / 28%);
+  color: var(--texto);
+  font-size: 13px;
+  line-height: 1.5;
+}

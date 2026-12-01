@@ -9,7 +9,7 @@ import { Carregando, Falha, Vazio } from '#front/componentes/comum/Estados.tsx'
 import filtrosEstilos from '#front/componentes/comum/BarraFiltros.module.css'
 import { FiltroPeriodo } from '#front/componentes/comum/FiltroPeriodo.tsx'
 import { Seletor, type OpcaoSeletor } from '#front/componentes/comum/Seletor.tsx'
-import { formatarData, formatarInteiro, formatarMoeda } from '#front/formatacao.ts'
+import { formatarInteiro, formatarMoeda } from '#front/formatacao.ts'
 import {
   camposFiltroFila,
   COR_OUTROS,
@@ -211,10 +211,7 @@ export function FilaPedidos() {
   return (
     <div className={estilos.pagina}>
       <header className={estilos.cabecalho}>
-        <div>
-          <p className="rotulo-mono">Referência:: {fila ? formatarData(fila.dataReferencia) : '—'}</p>
-          <h1 className={estilos.titulo}>Fila</h1>
-        </div>
+        <h1 className={estilos.titulo}>Fila</h1>
         {fila && (
           <span className="aviso-ficticio">
             {fila.simulado ? 'Dados fictícios de demonstração' : 'Dados de Operações · importação local'}
@@ -222,7 +219,24 @@ export function FilaPedidos() {
         )}
       </header>
 
-      <Cobertura fila={fila} ordem={ordem} aoMudar={o => atualizar({ ordem: o })} />
+      <div className={estilos.ordenacao}>
+        <span id="rotulo-ordem-fila">Ordenar por</span>
+        <div className={estilos.alternancia} role="group" aria-labelledby="rotulo-ordem-fila">
+          {(['prioridade', 'chegada'] as const).map(o => (
+            <button
+              key={o}
+              type="button"
+              aria-pressed={ordem === o}
+              className={estilos.opcao}
+              onClick={() => {
+                if (o !== ordem) atualizar({ ordem: o })
+              }}
+            >
+              {rotulosOrdem[o]}
+            </button>
+          ))}
+        </div>
+      </div>
 
       <BarraFiltros filtros={filtros} atualizar={atualizar} limpar={limparFiltros} />
 
@@ -248,48 +262,6 @@ export function FilaPedidos() {
         />
       )}
     </div>
-  )
-}
-
-function Cobertura({ fila, ordem, aoMudar }: { fila: Fila | null; ordem: Ordem; aoMudar: (ordem: Ordem) => void }) {
-  const prioridade = ordem === 'prioridade'
-  const atual = prioridade ? fila?.riscoCobertoPrioridade : fila?.riscoCobertoChegada
-  const outra = prioridade ? fila?.riscoCobertoChegada : fila?.riscoCobertoPrioridade
-  return (
-    <section className={estilos.cobertura} aria-labelledby="titulo-risco">
-      <div>
-        <h2 id="titulo-risco" className={estilos.coberturaTitulo}>
-          Risco estimado nos pedidos selecionados para hoje
-        </h2>
-        <p className={estilos.coberturaNumero} aria-live="polite">
-          {atual === undefined ? '—' : formatarMoeda(atual)}
-        </p>
-        <p className={estilos.coberturaTexto}>
-          Capacidade de {fila ? formatarInteiro(fila.capacidadeDia) : '—'} pedidos por dia · Por{' '}
-          {rotulosOrdem[ordem].toLowerCase()}
-        </p>
-      </div>
-      <div className={estilos.comparacao}>
-        <div className={estilos.alternancia} role="group" aria-label="Ordem da fila e do corte de hoje">
-          {(['prioridade', 'chegada'] as const).map(o => (
-            <button
-              key={o}
-              type="button"
-              aria-pressed={ordem === o}
-              className={estilos.opcao}
-              onClick={() => {
-                if (o !== ordem) aoMudar(o)
-              }}
-            >
-              {rotulosOrdem[o]}
-            </button>
-          ))}
-        </div>
-        <p className={estilos.coberturaTexto}>
-          Por {prioridade ? 'chegada' : 'prioridade'}: {outra === undefined ? '—' : formatarMoeda(outra)}
-        </p>
-      </div>
-    </section>
   )
 }
 
@@ -324,23 +296,12 @@ function Resultados({
   const corteVisivel = indiceCorte >= 0 && indiceCorte < fila.fichas.length
   const mostrarDivisoria =
     corteVisivel && (noCorte < fila.totalElegivel || fila.fichas[indiceCorte].posicao === fila.capacidadeDia)
-  const textoCorte =
-    noCorte > 0 && noCorte < fila.totalElegivel && !corteVisivel
-      ? `O corte termina na página ${Math.ceil(noCorte / PAGINA)}.`
-      : null
   return (
     <>
-      <div className={estilos.resultados}>
-        <div>
-          <p ref={resumo} tabIndex={-1} aria-live="polite" className={estilos.resumo}>
-            {formatarInteiro(fila.totalElegivel)}{' '}
-            {fila.totalElegivel === 1 ? 'pedido encontrado' : 'pedidos encontrados'} · {formatarInteiro(noCorte)} no
-            corte de hoje
-          </p>
-          {textoCorte && <p className={estilos.detalheResumo}>{textoCorte}</p>}
-        </div>
-        {fila.fichas.length > 0 && <Paginacao fila={fila} pagina={pagina} anterior={anterior} proxima={proxima} />}
-      </div>
+      <p ref={resumo} tabIndex={-1} aria-live="polite" className={estilos.resumo}>
+        {formatarInteiro(fila.totalElegivel)} {fila.totalElegivel === 1 ? 'pedido encontrado' : 'pedidos encontrados'} ·{' '}
+        {formatarInteiro(noCorte)} no corte de hoje
+      </p>
       {fila.fichas.length > 0 ? (
         <>
           <Lista
@@ -352,7 +313,7 @@ function Resultados({
           />
           {(anterior || proxima) && (
             <div className={estilos.rodapeLista}>
-              <Paginacao fila={fila} pagina={pagina} anterior={anterior} proxima={proxima} rodape />
+              <Paginacao fila={fila} pagina={pagina} anterior={anterior} proxima={proxima} />
             </div>
           )}
         </>
@@ -374,31 +335,25 @@ function Paginacao({
   pagina,
   anterior,
   proxima,
-  rodape = false,
 }: {
   fila: Fila
   pagina: number
   anterior?: () => void
   proxima?: () => void
-  rodape?: boolean
 }) {
   const inicio = (pagina - 1) * PAGINA
   return (
-    <nav className={estilos.paginacao} aria-label={rodape ? 'Paginação no fim da fila' : 'Paginação da fila'}>
+    <nav className={estilos.paginacao} aria-label="Paginação da fila">
       <span className={estilos.intervalo}>
         {formatarInteiro(inicio + 1)}–{formatarInteiro(inicio + fila.fichas.length)} de{' '}
         {formatarInteiro(fila.totalElegivel)}
       </span>
-      {(anterior || proxima) && (
-        <>
-          <button type="button" className={estilos.botaoPagina} onClick={anterior} disabled={!anterior}>
-            Anterior
-          </button>
-          <button type="button" className={estilos.botaoPagina} onClick={proxima} disabled={!proxima}>
-            Próxima
-          </button>
-        </>
-      )}
+      <button type="button" className={estilos.botaoPagina} onClick={anterior} disabled={!anterior}>
+        Anterior
+      </button>
+      <button type="button" className={estilos.botaoPagina} onClick={proxima} disabled={!proxima}>
+        Próxima
+      </button>
     </nav>
   )
 }

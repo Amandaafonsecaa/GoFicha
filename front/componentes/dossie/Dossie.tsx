@@ -14,6 +14,7 @@ import { FolhaInvestigacao } from './FolhaInvestigacao.tsx'
 import { FolhaNota } from './FolhaNota.tsx'
 import { FolhaPadrao } from './FolhaPadrao.tsx'
 import { ListaDeMarcos, ReguaDoTempo } from './LinhaDoTempo.tsx'
+import abasEstilos from '#front/componentes/comum/AbasFolha.module.css'
 import estilos from './Dossie.module.css'
 
 export type EstadoInvestigacao =
@@ -115,7 +116,7 @@ function Pasta({ dossie, recarregar }: { dossie: DadosDossie; recarregar: () => 
       <Capa dossie={dossie} />
 
       <div className={estilos.folhas}>
-        <div role="tablist" aria-label="Folhas do dossiê" className={estilos.abas} onKeyDown={teclasAbas}>
+        <div role="tablist" aria-label="Folhas do dossiê" className={abasEstilos.abas} onKeyDown={teclasAbas}>
           {folhas.map(f => (
             <button
               key={f.n}
@@ -128,7 +129,7 @@ function Pasta({ dossie, recarregar }: { dossie: DadosDossie; recarregar: () => 
               aria-selected={folha === f.n}
               aria-controls={`folha-${f.n}`}
               tabIndex={folha === f.n ? 0 : -1}
-              className={estilos.aba}
+              className={abasEstilos.aba}
               onClick={() => irParaFolha(f.n)}
             >
               <span className="mono">N°0{f.n}</span>
@@ -144,7 +145,7 @@ function Pasta({ dossie, recarregar }: { dossie: DadosDossie; recarregar: () => 
           role="tabpanel"
           id={`folha-${folha}`}
           aria-labelledby={`aba-${folha}`}
-          className={estilos.folha}
+          className={`${abasEstilos.folha} ${estilos.folha}`}
           key={folha}
           tabIndex={0}
         >

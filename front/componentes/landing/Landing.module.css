@@ -807,19 +807,18 @@
 /* ---------- Responsivo ---------- */
 @media (max-width: 900px) {
   .abertura {
-    grid-template-columns: 1fr;
-    padding: 48px 16px 72px;
-    gap: 8px;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 48px 24px 64px;
+    gap: 24px;
   }
   .palco {
     max-width: 420px;
     width: 100%;
     justify-self: center;
-    order: -1;
   }
   .passos,
   .historia {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .historia::before {
     display: none;
@@ -831,6 +830,7 @@
 }
 
 @media (max-width: 560px) {
+  .abertura,
   .interno,
   .topoInterno,
   .conviteInterno,
@@ -844,9 +844,53 @@
   .ctaCurto {
     display: inline;
   }
+  .linkSecundario {
+    display: none;
+  }
+  .abertura {
+    padding-block: 36px 42px;
+    gap: 12px;
+  }
+  .titulo {
+    max-width: 12ch;
+    font-size: clamp(36px, 10vw, 52px);
+  }
+  .subtitulo {
+    margin: 18px 0 22px;
+  }
+  .palco {
+    max-width: 300px;
+  }
   .secaoEscura,
   .secaoPapel {
-    padding: 72px 0;
+    padding: 52px 0;
+  }
+  .historia {
+    margin-top: 32px;
+  }
+  .previa {
+    padding: 12px;
+  }
+  .previaBarra,
+  .previaPadrao {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+  .previaFichas li {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 4px 8px;
+  }
+  .previaFichas .movimento {
+    grid-column: 2 / -1;
+  }
+  .convite {
+    padding-top: 52px;
+  }
+  .conviteInterno {
+    gap: 16px;
+  }
+  .rodape {
+    margin-top: 32px;
   }
   .cta {
     width: 100%;

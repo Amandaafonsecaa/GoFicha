@@ -84,10 +84,7 @@ export function PainelPadroes() {
   return (
     <div className={estilos.pagina}>
       <header className={estilos.cabecalho}>
-        <div>
-          <p className="rotulo-mono">Referência:: {dados ? formatarData(dados.dataReferencia) : '—'}</p>
-          <h1 className={estilos.titulo}>Padrões</h1>
-        </div>
+        <h1 className={estilos.titulo}>Padrões</h1>
       </header>
 
       <div className={filtrosEstilos.filtros} role="group" aria-label="Analisar e filtrar padrões">

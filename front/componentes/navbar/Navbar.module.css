@@ -86,7 +86,8 @@
   height: 2px;
   display: flex;
   justify-content: center;
-  transform: translateX(calc(var(--ativo) * var(--largura-item)));
+  /* O indicador tem a largura de uma aba: o percentual do transform usa essa própria largura. */
+  transform: translateX(calc(var(--ativo) * 100%));
   transition: transform var(--medio) var(--curva);
 }
 

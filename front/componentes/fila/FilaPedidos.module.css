@@ -4,7 +4,7 @@
   gap: 14px;
 }
 
-/* Entrada da tela, uma vez ao abrir: cabeçalho, cobertura e filtros. A lista entra na primeira carga
+/* Entrada da tela, uma vez ao abrir: cabeçalho, ordenação e filtros. A lista entra na primeira carga
    (data-primeira) e, depois, só anima ao trocar a ordem; filtrar ou paginar não a reanima. */
 @media (prefers-reduced-motion: no-preference) {
   .pagina > :nth-child(-n + 3) {
@@ -38,6 +38,15 @@
 }
 
 /* ---------- Prioridade / Chegada ---------- */
+.ordenacao {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  color: var(--grafite);
+  font-size: 14px;
+}
+
 .alternancia {
   display: flex;
   padding: 4px;
@@ -63,48 +72,6 @@
 .opcao[aria-pressed='true'] {
   background: var(--papel);
   color: var(--tinta);
-}
-
-/* ---------- Cobertura ---------- */
-.cobertura {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px 24px;
-  flex-wrap: wrap;
-  padding: 14px 20px;
-  border: 1px solid var(--linha);
-  border-radius: 14px;
-  background: var(--painel);
-}
-
-.coberturaTitulo {
-  margin: 0 0 5px;
-  font-size: 15px;
-  font-weight: 650;
-}
-
-.comparacao {
-  display: grid;
-  justify-items: center;
-}
-
-.coberturaNumero {
-  margin: 0;
-  font-family: var(--fonte-titulo), sans-serif;
-  font-weight: 800;
-  font-size: 34px;
-  letter-spacing: -0.05em;
-  line-height: 1.05;
-}
-
-.coberturaTexto {
-  margin: 6px 0 0;
-  color: var(--grafite);
-  font-size: 14px;
-}
-.coberturaTexto strong {
-  color: var(--texto);
 }
 
 /* ---------- Filtros ---------- */
@@ -311,7 +278,6 @@
   font-weight: 700;
 }
 
-.resultados,
 .paginacao {
   display: flex;
   align-items: center;
@@ -319,21 +285,11 @@
   gap: 6px 12px;
 }
 
-.resultados {
-  justify-content: space-between;
-}
-
 .resumo {
   margin: 0;
   font-size: 15px;
   font-weight: 650;
   scroll-margin-top: 15px;
-}
-
-.detalheResumo {
-  margin: 2px 0 0;
-  color: var(--grafite);
-  font-size: 12px;
 }
 
 .intervalo {
@@ -382,9 +338,6 @@
 @media (max-width: 580px) {
   .titulo {
     font-size: 32px;
-  }
-  .cobertura {
-    padding: 12px;
   }
   .campoBusca {
     grid-column: 1 / -1;

@@ -212,51 +212,6 @@
   }
 }
 
-.abas {
-  display: flex;
-  gap: 4px;
-  padding: 0 18px;
-  position: relative;
-  z-index: 1;
-  margin-top: 18px;
-}
-
-.aba {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 16px;
-  border: 0;
-  border-radius: 10px 10px 0 0;
-  background: var(--folha-escura);
-  color: var(--grafite);
-  font-weight: 600;
-  cursor: pointer;
-  transform: translateY(4px);
-  transition:
-    transform var(--rapido) var(--curva),
-    background var(--rapido) ease,
-    color var(--rapido) ease;
-}
-.aba :global(.mono) {
-  font-size: 11px;
-  font-weight: 400;
-}
-.aba:hover {
-  transform: translateY(1px);
-  color: var(--texto);
-}
-.aba[aria-selected='true'] {
-  background: var(--papel-claro);
-  color: var(--tinta);
-  transform: none;
-}
-.aba[aria-selected='true'] :global(.mono) {
-  color: var(--grafite-papel);
-}
-
 .pulso {
   width: 8px;
   height: 8px;
@@ -271,11 +226,6 @@
 }
 
 .folha {
-  background: var(--papel-claro);
-  color: var(--tinta);
-  border-radius: 14px;
-  padding: 28px 32px 32px;
-  min-height: 360px;
   animation: virar 320ms var(--curva) both;
 }
 .folha:focus-visible {
@@ -581,6 +531,10 @@
   border-radius: 12px;
   border: 1.5px dashed #b9b6ae;
 }
+.investigando > div {
+  flex: 1;
+  min-width: 0;
+}
 .investigando {
   border-color: var(--fita-tinta);
   background: rgb(212 191 92 / 12%);
@@ -613,7 +567,7 @@
 
 .progresso {
   display: block;
-  width: 240px;
+  width: min(100%, 240px);
   height: 4px;
   border-radius: 4px;
   background: #cfccc5;
@@ -1050,5 +1004,72 @@ button.recorte[aria-pressed='true'] {
   .capaPosicoes {
     padding-left: 0;
     border-left: 0;
+  }
+}
+
+.marcosInvestigacao {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .pagina,
+  .pasta,
+  .capa,
+  .folhaConteudo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .capa {
+    padding: 20px 14px;
+  }
+
+  .capaTitulo {
+    font-size: clamp(28px, 8vw, 38px);
+  }
+
+  .carimboHoje {
+    position: static;
+    justify-self: start;
+    margin-top: 8px;
+    transform: none;
+    animation: none;
+  }
+
+  .regua,
+  .legendaMarcos {
+    display: none;
+  }
+
+  .marcosInvestigacao {
+    display: block;
+  }
+
+  .marcos li {
+    grid-template-columns: 12px minmax(0, 1fr) auto;
+    gap: 4px 8px;
+    padding-block: 8px;
+  }
+
+  .natureza {
+    grid-column: 2 / -1;
+    justify-self: start;
+  }
+
+  .recortes,
+  .fatos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .fichinhaConvite,
+  .investigando,
+  .avisoInvestigacao {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px;
+  }
+
+  .investigando > div {
+    align-self: stretch;
   }
 }

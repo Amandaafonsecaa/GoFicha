@@ -5,7 +5,8 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { buscarFila } from '#front/api/cliente.ts'
 import { useRecurso } from '#front/api/use-recurso.ts'
 import { Carregando, Falha, Vazio } from '#front/componentes/comum/Estados.tsx'
-import { formatarData, formatarDataCurta, formatarInteiro, formatarMoeda, somarDias } from '#front/formatacao.ts'
+import { Informacao } from '#front/componentes/comum/Informacao.tsx'
+import { formatarDataCurta, formatarInteiro, formatarMoeda, somarDias } from '#front/formatacao.ts'
 import { rotuloTipo } from '#front/rotulos.ts'
 import { lerCalendario, lerSemana, type Calendario } from './dados-semana.ts'
 import { GraficoSemana } from './GraficoSemana.tsx'
@@ -18,15 +19,7 @@ export function VisaoGeral() {
   return (
     <div className={estilos.pagina}>
       <header className={estilos.cabecalho}>
-        <div>
-          <p className="rotulo-mono">
-            {resumo.dados ? `Referência:: ${formatarData(resumo.dados.dataReferencia)}` : 'Referência:: —'}
-          </p>
-          <h1 className={estilos.titulo}>Visão geral</h1>
-        </div>
-        {resumo.dados?.simulado && (
-          <p className={estilos.ficticio}>Pedidos inventados para demonstração. Nenhum dado real de clientes.</p>
-        )}
+        <h1 className={estilos.titulo}>Visão geral</h1>
       </header>
 
       <section className={estilos.cartaoGrafico} aria-labelledby="grafico-titulo">
@@ -116,14 +109,14 @@ function Semanas({ calendario }: { calendario: Calendario }) {
   return (
     <>
       <div className={estilos.graficoTopo}>
-        <div>
+        <div className={estilos.graficoCabecalho}>
           <h2 id="grafico-titulo" className={estilos.graficoTitulo}>
             Pedidos com exceção aberta por dia
           </h2>
-          <p className={estilos.graficoSub}>
-            Cada pedido conta uma vez por data de abertura. As cores mostram um tipo por pedido naquele dia. Clique no
-            dia ou escolha um tipo no detalhe para abrir a fila filtrada.
-          </p>
+          <Informacao
+            rotulo="Como os pedidos são contados"
+            texto="Cada pedido conta uma vez por data de abertura. As cores mostram um tipo por pedido naquele dia. Clique no dia ou escolha um tipo no detalhe para abrir a fila filtrada."
+          />
         </div>
         <div className={estilos.navSemana}>
           <button
@@ -218,9 +211,6 @@ function Cobertura({
           </div>
         ))}
       </dl>
-      <p className={estilos.notaPequena}>
-        Mesmo conjunto de pedidos e mesma capacidade ({capacidade}/dia), vindos da API.
-      </p>
     </>
   )
 }
