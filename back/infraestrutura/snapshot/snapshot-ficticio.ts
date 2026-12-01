@@ -1,4 +1,5 @@
 import type { Snapshot } from '#back/dominio/entidades.ts'
+import { parametrosDemo } from '#back/dominio/parametros.ts'
 import { criarSnapshot } from './importar-csv.ts'
 
 let snapshot: Snapshot | undefined
@@ -80,7 +81,7 @@ export function snapshotFicticio() {
       transportadoras:
         'transportadora,uf_atendida,sla_contratado_dias_uteis,custo_medio_frete\nEntrega Aurora,SP,3,9.50\nEntrega Horizonte,CE,2,12.00',
     },
-    { dataReferencia: '2026-01-20', feriados: [], simulado: true },
+    { dataReferencia: '2026-01-20', feriados: [], simulado: true, parametros: parametrosDemo },
   )
   return snapshot
 }

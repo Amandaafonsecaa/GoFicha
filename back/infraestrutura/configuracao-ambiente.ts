@@ -4,11 +4,11 @@ import type { ConfiguracaoGroq } from '#back/infraestrutura/ia/configuracao-groq
 
 export function criarConfiguracaoAmbiente(ambiente: NodeJS.ProcessEnv = process.env): Configuracao & ConfiguracaoGroq {
   return {
-    capacidadeDia() {
+    capacidadeDia(padrao = CAPACIDADE_PADRAO) {
       const texto = ambiente.GOFICHA_CAPACIDADE_DIA?.trim()
-      if (!texto || !/^\d+$/.test(texto)) return CAPACIDADE_PADRAO
+      if (!texto || !/^\d+$/.test(texto)) return padrao
       const capacidade = Number(texto)
-      return Number.isSafeInteger(capacidade) && capacidade > 0 ? capacidade : CAPACIDADE_PADRAO
+      return Number.isSafeInteger(capacidade) && capacidade > 0 ? capacidade : padrao
     },
     chaveGroq: () => ambiente.GROQ_API_KEY?.trim() || null,
     modeloGroq: () => ambiente.GROQ_MODEL?.trim() || null,

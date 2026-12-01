@@ -7,7 +7,7 @@ export interface RepositorioSnapshot {
 }
 
 export interface Configuracao {
-  capacidadeDia(): number
+  capacidadeDia(padrao?: number): number
 }
 
 export interface CodificadorDeCursor {

@@ -7,7 +7,7 @@ export function criarConsultarDossie(deps: { repositorio: RepositorioSnapshot; c
   return async function consultarDossie(casoId: string): Promise<Dossie> {
     const snapshot = await deps.repositorio.carregar()
     if (!snapshot) throw new SnapshotIndisponivel()
-    const dossie = montarDossie(snapshot, casoId, deps.configuracao.capacidadeDia())
+    const dossie = montarDossie(snapshot, casoId, deps.configuracao.capacidadeDia(snapshot.parametros?.capacidadeDia))
     if (!dossie) throw new CasoNaoEncontrado()
     return dossie
   }

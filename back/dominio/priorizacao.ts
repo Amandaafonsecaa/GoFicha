@@ -1,9 +1,10 @@
 import type { Snapshot } from '#back/dominio/entidades.ts'
+import { parametrosDemo } from '#back/dominio/parametros.ts'
 import { avaliarPedido } from '#back/dominio/risco.ts'
 
 export type Ordem = 'prioridade' | 'chegada'
 
-export const CAPACIDADE_PADRAO = 120
+export const CAPACIDADE_PADRAO = parametrosDemo.capacidadeDia
 
 export function classificar(snapshot: Snapshot, capacidadeDia: number, ordem: Ordem = 'prioridade') {
   const entradas = snapshot.pedidos.map(pedido => ({ pedido, ...avaliarPedido(pedido, snapshot) }))

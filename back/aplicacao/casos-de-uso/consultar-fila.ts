@@ -55,7 +55,7 @@ export function criarConsultarFila(deps: {
       itens: entradas,
       capacidadeDia,
       ...cobertura
-    } = classificar(snapshot, deps.configuracao.capacidadeDia(), consulta.ordem)
+    } = classificar(snapshot, deps.configuracao.capacidadeDia(snapshot.parametros?.capacidadeDia), consulta.ordem)
     const globais = entradas.map(entrada => ({ ...entrada, ficha: paraFichaResumo(entrada, capacidadeDia) }))
     const itens = globais.flatMap(item => {
       if (!corresponde(item.pedido, filtros)) return []

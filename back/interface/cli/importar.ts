@@ -1,22 +1,32 @@
 import { randomUUID } from 'node:crypto'
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { objeto } from '#back/aplicacao/objeto.ts'
+import { dataValida } from '#back/dominio/calendario.ts'
 import { criarSnapshot } from '#back/infraestrutura/snapshot/importar-csv.ts'
-
-// A data de referência identifica o cenário de Operações nesta CLI.
-const REFERENCIA_OPERACOES = '2026-06-30'
-const FERIADOS_OPERACOES = ['2026-06-08', '2026-07-13']
+import { lerParametrosOperacionais } from '#back/infraestrutura/snapshot/parametros-operacionais.ts'
 
 async function importar() {
-  const [pasta, dataReferencia, listaFeriados = ''] = process.argv.slice(2)
-  if (!pasta || !dataReferencia) {
-    throw new Error('Uso: npm run importar -- <pasta-dos-csvs> <AAAA-MM-DD> [feriados-separados-por-vírgula]')
+  const [pasta, dataReferencia, listaFeriados, arquivoParametros] = process.argv.slice(2)
+  if (!pasta || !dataReferencia || listaFeriados === undefined || !arquivoParametros) {
+    throw new Error(
+      'Uso: npm run importar -- <pasta-dos-csvs> <AAAA-MM-DD> <feriados-separados-por-vírgula ou ""> <parametros.json>',
+    )
   }
-  const feriados = listaFeriados ? listaFeriados.split(',').map(data => data.trim()) : []
-  const operacoes = dataReferencia === REFERENCIA_OPERACOES
-  const ausentes = operacoes ? FERIADOS_OPERACOES.filter(data => !feriados.includes(data)) : []
-  if (ausentes.length) {
-    throw new Error(`Calendário de Operações incompleto. Informe os feriados obrigatórios: ${ausentes.join(', ')}.`)
+
+  const entrada = objeto(JSON.parse(await readFile(arquivoParametros, 'utf8')))
+  const parametros = lerParametrosOperacionais(entrada)
+  const feriados = listaFeriados.trim() ? listaFeriados.split(',').map(data => data.trim()) : []
+  const calendario = entrada?.feriados
+  if (
+    entrada?.dataReferencia !== dataReferencia ||
+    !Array.isArray(calendario) ||
+    !calendario.every(data => typeof data === 'string' && dataValida(data)) ||
+    feriados.some(data => !dataValida(data)) ||
+    new Set(feriados).size !== new Set(calendario).size ||
+    calendario.some(data => !feriados.includes(data))
+  ) {
+    throw new Error('Referência e feriados devem coincidir com o calendário do JSON de parâmetros.')
   }
 
   const [pedidos, clientes, transportadoras] = await Promise.all(
@@ -28,6 +38,7 @@ async function importar() {
       dataReferencia,
       feriados,
       simulado: false,
+      parametros,
     },
   )
 
@@ -40,10 +51,9 @@ async function importar() {
   } finally {
     await rm(temporario, { force: true })
   }
-  const calendario = operacoes ? 'Operações' : 'personalizado'
   const datas = snapshot.feriados.join(', ') || 'nenhum feriado'
   console.log(
-    `Calendário ${calendario} | referência ${snapshot.dataReferencia} | dias úteis de segunda a sexta | ${datas}`,
+    `Calendário validado com o JSON de parâmetros | referência ${snapshot.dataReferencia} | dias úteis de segunda a sexta | ${datas}`,
   )
   console.log(`Snapshot ${snapshot.snapshotId} importado com ${snapshot.pedidos.length} pedidos.`)
 }

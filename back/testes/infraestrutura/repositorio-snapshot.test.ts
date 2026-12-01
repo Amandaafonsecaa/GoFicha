@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
+import { parametrosDemo } from '#back/dominio/parametros.ts'
 import { criarRepositorioSnapshot } from '#back/infraestrutura/snapshot/repositorio-snapshot.ts'
 import { ambienteDeTeste } from '#back/testes/apoio/ambiente.ts'
 
@@ -26,9 +27,16 @@ test('repositório ignora dados privados fora do desenvolvimento local', async (
 test('repositório lê o snapshot privado em desenvolvimento local', async t => {
   const pasta = await mkdtemp(join(tmpdir(), 'goficha-'))
   t.after(() => rm(pasta, { recursive: true, force: true }))
-  const privado = { snapshotId: 'privado-teste', dataReferencia: '2026-01-20', simulado: false, pedidos: [] }
+  const legado = { snapshotId: 'privado-teste', dataReferencia: '2026-01-20', simulado: false, pedidos: [] }
   await mkdir(join(pasta, '.goficha-local'))
-  await writeFile(join(pasta, '.goficha-local', 'snapshot.json'), JSON.stringify(privado))
+  const caminho = join(pasta, '.goficha-local', 'snapshot.json')
   const ambiente = ambienteDeTeste({ NODE_ENV: 'development', GOFICHA_DADOS: 'privados' })
-  assert.deepEqual(await criarRepositorioSnapshot(ambiente, pasta).carregar(), privado)
+  const repositorio = criarRepositorioSnapshot(ambiente, pasta)
+  await writeFile(caminho, JSON.stringify(legado))
+  assert.equal(await repositorio.carregar(), null)
+  await writeFile(caminho, JSON.stringify({ ...legado, parametros: {} }))
+  assert.equal(await repositorio.carregar(), null)
+  const privado = { ...legado, parametros: { ...parametrosDemo, capacidadeDia: 3 } }
+  await writeFile(caminho, JSON.stringify(privado))
+  assert.deepEqual(await repositorio.carregar(), privado)
 })

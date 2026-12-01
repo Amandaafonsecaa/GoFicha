@@ -66,7 +66,11 @@ export function criarInvestigarCaso(deps: {
     const snapshot = await repositorio.carregar()
     if (!snapshot) throw new SnapshotIndisponivel()
     if (snapshot.snapshotId !== entrada.snapshotId) throw new SnapshotDesatualizado()
-    const dossie = montarDossie(snapshot, entrada.casoId, configuracao.capacidadeDia())
+    const dossie = montarDossie(
+      snapshot,
+      entrada.casoId,
+      configuracao.capacidadeDia(snapshot.parametros?.capacidadeDia),
+    )
     if (!dossie) throw new CasoNaoEncontrado()
 
     const { snapshotId, dataReferencia, simulado, fatos } = dossie

@@ -7,7 +7,10 @@ import { montarControladores } from '#back/testes/apoio/controladores.ts'
 import { linha, snapshotDe } from '#back/testes/apoio/csv-operacoes.ts'
 
 test('custos arredondam em centavos; atraso histórico e frete ausente são tratados', () => {
-  assert.deepEqual([0, 1, 3, 4, 7, 8, 12, 13].map(dias => probabilidadeCancelamento(dias)), [0, 5, 5, 14, 14, 25, 25, 45])
+  assert.deepEqual(
+    [0, 1, 3, 4, 7, 8, 12, 13].map(dias => probabilidadeCancelamento(dias)),
+    [0, 5, 5, 14, 14, 25, 25, 45],
+  )
   const [aberto, entregue] = snapshotDe([linha('PED-1'), linha('PED-2', 'aberta', 'extravio', '2026-01-12')]).pedidos
   const risco = calcularRisco(aberto, aberto.casos, 6)
   assert.equal(risco.riscoCentavos, 5233)
@@ -33,7 +36,10 @@ test('fila e dossiê expõem capacidade, filtros, cursor estável e erros tipado
   const fila = (query = '') => montarControladores({ carregar }).fila(new Request(`http://local/api/fila${query}`))
   const completa = await (await fila()).json()
   assert.equal(completa.totalElegivel, 152)
-  assert.equal(completa.fichas.filter((ficha: { dentroCapacidade: boolean }) => ficha.dentroCapacidade).length, 120)
+  assert.equal(
+    completa.fichas.filter((ficha: { dentroCapacidade: boolean }) => ficha.dentroCapacidade).length,
+    CAPACIDADE_PADRAO,
+  )
   assert.equal(completa.riscoCobertoPrioridade, completa.riscoCobertoChegada)
   const primeira = await (await fila('?limite=1')).json()
   const segunda = await (await fila(`?limite=1&cursor=${primeira.proximoCursor}`)).json()
@@ -60,8 +66,8 @@ test('fila e dossiê expõem capacidade, filtros, cursor estável e erros tipado
 })
 
 test('um caso de maior risco ultrapassa o corte da chegada na prioridade', async () => {
-  const linhas = Array.from({ length: 121 }, (_, i) => linha(`PED-${String(i).padStart(3, '0')}`))
-  linhas[120] = linhas[120].replace('100.03', '200.03')
+  const linhas = Array.from({ length: CAPACIDADE_PADRAO + 1 }, (_, i) => linha(`PED-${String(i).padStart(3, '0')}`))
+  linhas[CAPACIDADE_PADRAO] = linhas[CAPACIDADE_PADRAO].replace('100.03', '200.03')
   const snapshot = snapshotDe(linhas)
   const carregar = async () => snapshot
   const fila = async (ordem: string) =>
@@ -73,14 +79,14 @@ test('um caso de maior risco ultrapassa o corte da chegada na prioridade', async
   assert.equal(chegada.riscoCobertoChegada, prioridade.riscoCobertoChegada)
   assert.equal(prioridade.fichas[0].pedidoId, 'PED-120')
   assert.equal(prioridade.fichas[0].dentroCapacidade, true)
-  assert.equal(chegada.fichas[120].dentroCapacidade, false)
+  assert.equal(chegada.fichas[CAPACIDADE_PADRAO].dentroCapacidade, false)
 
   for (const ordem of ['prioridade', 'chegada']) {
     const resposta = await montarControladores({ carregar }).fila(
       new Request(`http://local/api/fila?ordem=${ordem}&busca=PED-120&limite=1`),
     )
     const recorte = await resposta.json()
-    assert.equal(recorte.totalGlobal, 121)
+    assert.equal(recorte.totalGlobal, CAPACIDADE_PADRAO + 1)
     assert.equal(recorte.totalElegivel, 1)
     assert.equal(recorte.riscoCobertoPrioridade, prioridade.riscoCobertoPrioridade)
     assert.equal(recorte.riscoCobertoChegada, prioridade.riscoCobertoChegada)
@@ -95,8 +101,8 @@ test('um caso de maior risco ultrapassa o corte da chegada na prioridade', async
     ]) {
       assert.equal(ficha[campo], detalhe[campo])
     }
-    assert.equal(ficha.movimento, 120)
-    assert.equal(ficha.posicao, ordem === 'prioridade' ? 1 : 121)
+    assert.equal(ficha.movimento, CAPACIDADE_PADRAO)
+    assert.equal(ficha.posicao, ordem === 'prioridade' ? 1 : CAPACIDADE_PADRAO + 1)
     assert.equal(ficha.dentroCapacidade, ordem === 'prioridade')
     assert.deepEqual(recorte.contribuicaoRecorte, {
       prioridade: { quantidade: 1, risco: ficha.riscoEstimado },
@@ -133,7 +139,7 @@ test('capacidade configurada vale para o ranking, o dossiê e as duas coberturas
       )
     ).json()
   const padrao = await fila('prioridade')
-  assert.equal(padrao.capacidadeDia, 120)
+  assert.equal(padrao.capacidadeDia, CAPACIDADE_PADRAO)
   assert.ok(padrao.fichas.every((item: { dentroCapacidade: boolean }) => item.dentroCapacidade))
 
   process.env.GOFICHA_CAPACIDADE_DIA = '1'
@@ -158,5 +164,5 @@ test('capacidade configurada vale para o ranking, o dossiê e as duas coberturas
   assert.equal(detalhe.dentroCapacidadeChegada, false)
 
   process.env.GOFICHA_CAPACIDADE_DIA = '0'
-  assert.equal((await fila('prioridade')).capacidadeDia, 120)
+  assert.equal((await fila('prioridade')).capacidadeDia, CAPACIDADE_PADRAO)
 })

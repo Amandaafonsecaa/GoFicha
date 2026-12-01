@@ -1,3 +1,5 @@
+import type { ParametrosOperacionais } from '#back/dominio/parametros.ts'
+
 export const statusAtivos = ['aberta', 'aguardando_transportadora', 'em_analise', 'aguardando_cliente']
 export const tipos =
   'atraso_entrega extravio rastreio_parado devolvido_transportadora avaria_transporte vazamento_produto item_faltante falha_personalizacao pagamento_pendente ruptura_pos_venda endereco_divergente'.split(
@@ -41,6 +43,7 @@ export interface Snapshot {
   snapshotId: string
   dataReferencia: string
   feriados: string[]
+  parametros?: ParametrosOperacionais
   simulado: boolean
   pedidos: Pedido[]
 }

@@ -8,6 +8,7 @@ import { test } from 'node:test'
 import { montarDossie } from '#back/aplicacao/dossie.ts'
 import { CAPACIDADE_PADRAO } from '#back/dominio/priorizacao.ts'
 import { lerCsv } from '#back/infraestrutura/snapshot/leitor-csv.ts'
+import { parametrosDemo } from '#back/dominio/parametros.ts'
 import { criarSnapshot } from '#back/infraestrutura/snapshot/importar-csv.ts'
 import { config, csvs, linha, snapshotDe } from '#back/testes/apoio/csv-operacoes.ts'
 
@@ -72,31 +73,57 @@ test('importação inválida preserva o último snapshot publicado localmente', 
       writeFile(join(pasta, 'transportadoras.csv'), entrada.transportadoras),
     ])
     const script = fileURLToPath(new URL('../../interface/cli/importar.ts', import.meta.url))
-    const importar = (referencia = config.dataReferencia, feriados = config.feriados.join(',')) =>
-      spawnSync(
-        process.execPath,
-        ['--disable-warning=MODULE_TYPELESS_PACKAGE_JSON', script, pasta, referencia, feriados],
-        { cwd: pasta, encoding: 'utf8' },
-      )
-    const primeira = importar()
-    assert.equal(primeira.status, 0, primeira.stderr)
-    assert.match(primeira.stdout, /Calendário personalizado.*2026-01-05/)
-    const semFeriados = importar('2026-06-30', '')
-    assert.equal(semFeriados.status, 1)
-    assert.match(semFeriados.stderr, /2026-06-08, 2026-07-13/)
-    const incompleto = importar('2026-06-30', '2026-06-08')
-    assert.equal(incompleto.status, 1)
-    assert.match(incompleto.stderr, /obrigatórios: 2026-07-13/)
-    const completo = importar('2026-06-30', '2026-07-13, 2026-06-08')
-    assert.equal(completo.status, 0, completo.stderr)
-    assert.match(completo.stdout, /Calendário Operações.*2026-06-08, 2026-07-13/)
+    const arquivo = join(pasta, 'parametros.json')
     const caminho = join(pasta, '.goficha-local', 'snapshot.json')
-    const original = await readFile(caminho, 'utf8')
+    const importar = (argumentos = [config.dataReferencia, config.feriados.join(','), arquivo]) =>
+      spawnSync(process.execPath, ['--disable-warning=MODULE_TYPELESS_PACKAGE_JSON', script, pasta, ...argumentos], {
+        cwd: pasta,
+        encoding: 'utf8',
+      })
+    const semConfiguracao = importar([config.dataReferencia])
+    assert.equal(semConfiguracao.status, 1)
+    assert.match(semConfiguracao.stderr, /parametros.json/)
+    await assert.rejects(readFile(caminho), { code: 'ENOENT' })
+
+    const parametros = { ...parametrosDemo, cmvPercentual: 16, capacidadeDia: 3, diasUteisSeparacao: 3 }
+    const perfil = { ...parametros, ...config }
+    await writeFile(arquivo, JSON.stringify(perfil))
+    const completo = importar()
+    assert.equal(completo.status, 0, completo.stderr)
+    assert.match(completo.stdout, /Calendário validado com o JSON de parâmetros/)
+    const atualizado = await readFile(caminho, 'utf8')
+
+    const incompleto = importar([config.dataReferencia, '', arquivo])
+    assert.equal(incompleto.status, 1)
+    assert.match(incompleto.stderr, /feriados devem coincidir/)
+    assert.equal(await readFile(caminho, 'utf8'), atualizado)
+
+    await writeFile(arquivo, JSON.stringify({ ...perfil, cmvPercentual: 101 }))
+    const invalidos = importar()
+    assert.equal(invalidos.status, 1)
+    assert.match(invalidos.stderr, /Parâmetros operacionais inválidos/)
+    assert.equal(await readFile(caminho, 'utf8'), atualizado)
+
+    await writeFile(
+      arquivo,
+      JSON.stringify({ ...perfil, faixasCancelamento: [...perfil.faixasCancelamento].reverse() }),
+    )
+    const faixasInvalidas = importar()
+    assert.equal(faixasInvalidas.status, 1)
+    assert.match(faixasInvalidas.stderr, /limites crescentes/)
+    assert.equal(await readFile(caminho, 'utf8'), atualizado)
+
+    const snapshot = JSON.parse(atualizado)
+    assert.deepEqual(snapshot.parametros, parametros)
+    const dossie = montarDossie(snapshot, snapshot.pedidos[0].casos[0].id, parametros.capacidadeDia)!
+    assert.equal(dossie.notaDeCusto.cmv, 16)
+    assert.equal(dossie.marcos.find(marco => marco.tipo === 'separacao')?.data, '2026-01-08')
+    await writeFile(arquivo, JSON.stringify(perfil))
     await writeFile(join(pasta, 'pedidos_excecao.csv'), entrada.pedidos.replace(',CLIENTE,', ',OUTRO,'))
     const invalida = importar()
     assert.equal(invalida.status, 1)
     assert.match(invalida.stderr, /sem cliente/)
-    assert.equal(await readFile(caminho, 'utf8'), original)
+    assert.equal(await readFile(caminho, 'utf8'), atualizado)
   } finally {
     await rm(pasta, { recursive: true, force: true })
   }
