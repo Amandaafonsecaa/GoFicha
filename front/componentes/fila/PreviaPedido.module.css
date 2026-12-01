@@ -104,75 +104,6 @@
   outline-color: var(--tinta);
 }
 
-.posicoes {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: center;
-  gap: 4px 20px;
-  margin: 24px 0;
-  padding: 16px 0;
-  border-top: 1px solid rgb(21 21 21 / 15%);
-  border-bottom: 1px solid rgb(21 21 21 / 15%);
-  position: relative;
-}
-
-.posicoes > div {
-  display: grid;
-}
-
-.posicaoGrande {
-  font-family: var(--fonte-titulo), sans-serif;
-  font-weight: 800;
-  font-size: 72px;
-  line-height: 0.9;
-  letter-spacing: -0.07em;
-}
-
-.legenda {
-  font-size: 12px;
-  color: var(--grafite-papel);
-}
-.chegada {
-  margin: 0;
-  font-size: 14px;
-}
-.motivo {
-  color: var(--grafite-papel);
-  font-size: 13px;
-}
-
-.carimbo {
-  position: absolute;
-  right: 0;
-  top: -14px;
-  padding: 4px 10px;
-  font-size: 12px;
-  font-weight: 600;
-  border: 2px solid var(--tinta);
-  border-radius: 4px;
-  background: var(--fita);
-  transform: rotate(-4deg);
-  animation: carimbar 320ms var(--curva) 120ms both;
-}
-.carimboFora {
-  background: transparent;
-  border-style: dashed;
-}
-
-@keyframes carimbar {
-  from {
-    transform: rotate(-4deg) scale(1.6);
-    opacity: 0;
-  }
-  60% {
-    transform: rotate(-4deg) scale(0.94);
-    opacity: 1;
-  }
-  to {
-    transform: rotate(-4deg) scale(1);
-  }
-}
-
 .dados {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -194,8 +125,23 @@
   border-radius: 3px;
 }
 
+.resumo,
 .secao {
-  margin-top: 28px;
+  margin-top: 24px;
+  padding-top: 14px;
+  border-top: 1px solid rgb(21 21 21 / 15%);
+}
+
+.resumo h3,
+.secao h3 {
+  margin: 0 0 10px;
+  font-size: 16px;
+}
+
+.contexto {
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: var(--grafite-papel);
 }
 
 .linha {
@@ -259,17 +205,6 @@
   font-size: 13px;
 }
 
-.rodape {
-  margin-top: 28px;
-  padding-top: 16px;
-  border-top: 1px dashed rgb(21 21 21 / 25%);
-}
-.aviso {
-  margin: 0;
-  font-size: 13px;
-  color: var(--grafite-papel);
-}
-
 /* celular: folha inferior */
 @media (max-width: 640px) {
   .dialogo {
@@ -290,12 +225,6 @@
   }
   .fechar {
     align-self: stretch;
-  }
-  .posicaoGrande {
-    font-size: 56px;
-  }
-  .dados {
-    grid-template-columns: 1fr;
   }
   @keyframes subir {
     from {

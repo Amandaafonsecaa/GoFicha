@@ -11,26 +11,17 @@ export function Padroes() {
   return (
     <div className={estilos.pagina}>
       <header>
-        <p className={`${estilos.rotulo} mono`}>OPS:: PADRÕES · EXEMPLO FICTÍCIO</p>
-        <h1 className={estilos.titulo}>Padrões</h1>
+        <h1 className={estilos.titulo}>Padrões de exceções</h1>
         <p className={estilos.descricao}>
-          Onde as exceções se concentram. Cada barra conta casos de um mesmo tipo de exceção, agrupados por uma
-          característica do pedido.
+          Veja em quais lotes se concentram os casos de vazamento da amostra fictícia.
         </p>
       </header>
 
       <section className={estilos.cartao} aria-labelledby="padrao-titulo">
-        <div className={estilos.cartaoTopo}>
-          <div>
-            <h2 id="padrao-titulo" className={estilos.subtitulo}>
-              {rotulosTipo[tipoExcecao]} por {dimensao.toLowerCase()}
-            </h2>
-            <p className={estilos.contexto}>
-              {totalCasos} casos de {rotulosTipo[tipoExcecao].toLowerCase()} na amostra
-            </p>
-          </div>
-          {destaque && <span className={`${estilos.carimbo} mono`}>PADRÃO</span>}
-        </div>
+        <h2 id="padrao-titulo" className={estilos.subtitulo}>
+          {rotulosTipo[tipoExcecao]} por {dimensao.toLowerCase()}
+        </h2>
+        <p className={estilos.contexto}>{totalCasos} casos na amostra</p>
 
         {destaque && (
           <p className={estilos.achado}>
@@ -39,6 +30,12 @@ export function Padroes() {
             </strong>{' '}
             concentra {destaque.contagem} de {totalCasos} casos ({formatarPercentual(destaque.contagem / totalCasos)}).
           </p>
+        )}
+
+        {destaque && (
+          <Link href={`/fila?lote=${destaque.valor}`} className={estilos.acao}>
+            Ver pedidos do lote {destaque.valor} na fila <span aria-hidden="true">→</span>
+          </Link>
         )}
 
         <ul className={estilos.barras} aria-label={`Casos por ${dimensao.toLowerCase()}`}>
@@ -56,15 +53,9 @@ export function Padroes() {
         </ul>
 
         <p className={estilos.nota}>
-          Participação entre as exceções observadas, não taxa de falha: não sabemos quantos pedidos de cada lote foram
-          vendidos. Uma concentração indica onde olhar primeiro, não a causa.
+          Os percentuais usam o total de casos de vazamento como base. Para calcular a taxa de falha, seria preciso
+          saber quantos pedidos de cada lote foram vendidos.
         </p>
-
-        {destaque && (
-          <Link href={`/fila?lote=${destaque.valor}`} className={estilos.acao}>
-            Ver pedidos do lote {destaque.valor} na fila <span aria-hidden="true">→</span>
-          </Link>
-        )}
       </section>
     </div>
   )

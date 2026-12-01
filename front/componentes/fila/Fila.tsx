@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useMemo, useRef } from 'react'
+import { useCallback, useMemo, useRef, type MouseEvent } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import {
   CAPACIDADE_DIA,
@@ -32,7 +32,8 @@ export function Fila() {
     () => pedidosFicticios.filter(p => corresponde(p, busca, lote)).sort((a, b) => a.posicao - b.posicao),
     [busca, lote],
   )
-  const entramHoje = visiveis.filter(p => p.dentroCapacidade).length
+  const hoje = visiveis.filter(p => p.dentroCapacidade)
+  const depois = visiveis.filter(p => !p.dentroCapacidade)
   const selecionado = pedidosFicticios.find(p => p.id === casoAberto) ?? null
 
   const atualizar = useCallback(
@@ -48,9 +49,9 @@ export function Fila() {
     [params, caminho, router],
   )
 
-  function abrir(id: string) {
+  function abrir(evento: MouseEvent<HTMLButtonElement>) {
     abriuNaFila.current = true
-    atualizar({ caso: id }, 'push')
+    atualizar({ caso: evento.currentTarget.dataset.caso ?? null }, 'push')
   }
 
   function fechar() {
@@ -67,27 +68,15 @@ export function Fila() {
     })
   }
 
-  const indiceCorte = visiveis.findIndex(p => !p.dentroCapacidade)
-
   return (
     <div className={estilos.pagina}>
-      <header className={estilos.cabecalho}>
-        <div>
-          <p className={`${estilos.rotulo} mono`}>OPS:: FILA · REF. {formatarData(DATA_REFERENCIA)}</p>
-          <h1 className={estilos.titulo}>Fila do dia</h1>
-          <p className={estilos.descricao}>
-            Pedidos com exceção ordenados pelo risco estimado. A equipe consegue tratar{' '}
-            <strong>{CAPACIDADE_DIA} casos por dia</strong>; os que estão acima da linha amarela entram hoje.
-          </p>
-        </div>
-        <dl className={estilos.resumo}>
-          <div>
-            <dt>Entram hoje</dt>
-            <dd>
-              <span className={estilos.numero}>{entramHoje}</span> de {visiveis.length} nesta lista
-            </dd>
-          </div>
-        </dl>
+      <header>
+        <p className={`${estilos.rotulo} mono`}>Referência: {formatarData(DATA_REFERENCIA)}</p>
+        <h1 className={estilos.titulo}>Fila do dia</h1>
+        <p className={estilos.descricao}>
+          A fila prioriza os pedidos com maior risco estimado. A equipe pode tratar até{' '}
+          <strong>{CAPACIDADE_DIA} casos por dia.</strong>
+        </p>
       </header>
 
       <div className={estilos.ferramentas} role="search">
@@ -98,7 +87,7 @@ export function Fila() {
           id="busca"
           type="search"
           className={estilos.busca}
-          placeholder="Buscar pelo número do pedido, ex.: GF-10482"
+          placeholder="Buscar número do pedido"
           value={busca}
           onChange={e => atualizar({ busca: e.target.value || null }, 'replace')}
           autoComplete="off"
@@ -109,7 +98,6 @@ export function Fila() {
             <span className="sr-only">, remover filtro</span>
           </button>
         )}
-        <p className={`${estilos.amostra} mono`}>AMOSTRA FICTÍCIA · {pedidosFicticios.length} PEDIDOS</p>
       </div>
 
       <p className="sr-only" aria-live="polite">
@@ -118,72 +106,68 @@ export function Fila() {
 
       {visiveis.length === 0 ? (
         <div className={estilos.vazio}>
-          <p className={estilos.vazioTitulo}>Nenhum pedido com esse número.</p>
-          <p>Confira o número ou limpe a busca para ver a fila inteira.</p>
+          <p className={estilos.vazioTitulo}>Nenhum pedido encontrado.</p>
+          <p>Confira o número do pedido ou limpe os filtros.</p>
           <button
             type="button"
             className={estilos.botao}
             onClick={() => atualizar({ busca: null, lote: null }, 'replace')}
           >
-            Limpar busca
+            Limpar filtros
           </button>
         </div>
       ) : (
-        <ol className={estilos.lista} aria-label="Pedidos na fila">
-          {visiveis.map((p, i) => (
-            <li key={p.id} className={estilos.itemLista}>
-              {i === indiceCorte && (
-                <div
-                  className={estilos.divisoria}
-                  role="separator"
-                  aria-label={`Limite de hoje: ${CAPACIDADE_DIA} tratativas. Os pedidos abaixo ficam para os próximos dias.`}
-                >
-                  <span className="mono">HOJE:: ATÉ AQUI · {CAPACIDADE_DIA}</span>
-                </div>
-              )}
-              <button
-                type="button"
-                className={estilos.ficha}
-                data-fora={!p.dentroCapacidade || undefined}
-                data-selecionada={p.id === casoAberto || undefined}
-                data-caso={p.id}
-                onClick={() => abrir(p.id)}
-                aria-haspopup="dialog"
-              >
-                <span className={`${estilos.posicao} mono`} aria-label={`Posição ${p.posicao}`}>
-                  {String(p.posicao).padStart(3, '0')}
+        [
+          { id: 'hoje', titulo: 'Para tratar hoje', pedidos: hoje },
+          { id: 'depois', titulo: 'Para os próximos dias', pedidos: depois },
+        ]
+          .filter(grupo => grupo.pedidos.length > 0)
+          .map(({ id, titulo, pedidos }) => (
+            <section key={id} className={estilos.bandeja} data-hoje={id === 'hoje' || undefined} aria-labelledby={id}>
+              <div className={estilos.bandejaTopo}>
+                <h2 id={id}>{titulo}</h2>
+                <span className="mono">
+                  {pedidos.length} {pedidos.length === 1 ? 'caso' : 'casos'}
                 </span>
-                <span className={estilos.identidade}>
-                  <span className={estilos.tipo}>{rotulosTipo[p.tipoExcecao]}</span>
-                  <span className={estilos.meta}>
-                    <span className="mono">{p.pedidoId}</span> · {p.marca} · {p.produto}
-                  </span>
-                  <span className={estilos.motivo}>{p.motivoPrioridade}</span>
-                </span>
-                <span className={estilos.prazo} data-atrasado={p.situacaoPrazo === 'atrasado' || undefined}>
-                  {p.situacaoPrazo === 'atrasado' ? `${p.diasUteisAtraso} dias úteis de atraso` : 'Dentro do prazo'}
-                </span>
-                <span className={estilos.valores}>
-                  <span className={estilos.risco}>{formatarMoeda(p.riscoEstimado)}</span>
-                  <span className={estilos.legenda}>em risco (estimado)</span>
-                  <span className={estilos.legenda}>pedido {formatarMoeda(p.valorPedido)}</span>
-                </span>
-                <span
-                  className={`${estilos.movimento} mono`}
-                  data-sentido={p.movimento > 0 ? 'subiu' : p.movimento < 0 ? 'desceu' : undefined}
-                  aria-label={
-                    p.movimento > 0
-                      ? `Subiu ${p.movimento} posições em relação à chegada`
-                      : `Desceu ${-p.movimento} posições em relação à chegada`
-                  }
-                >
-                  {p.movimento > 0 ? '↑' : '↓'}
-                  {Math.abs(p.movimento)}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ol>
+              </div>
+              <ol className={estilos.lista} role="list">
+                {pedidos.map(p => (
+                  <li key={p.id} value={p.posicao}>
+                    <button
+                      type="button"
+                      className={estilos.ficha}
+                      data-selecionada={p.id === casoAberto || undefined}
+                      data-caso={p.id}
+                      onClick={abrir}
+                      aria-haspopup="dialog"
+                    >
+                      <span className={`${estilos.posicao} mono`} aria-label={`Posição ${p.posicao}`}>
+                        {String(p.posicao).padStart(3, '0')}
+                      </span>
+                      <span className={estilos.identidade}>
+                        <span className={estilos.tipo}>{rotulosTipo[p.tipoExcecao]}</span>
+                        <span className={estilos.meta}>
+                          <span className="mono">{p.pedidoId}</span> · {p.produto}
+                        </span>
+                      </span>
+                      <span className={estilos.prazo} data-atrasado={p.situacaoPrazo === 'atrasado' || undefined}>
+                        {p.situacaoPrazo === 'atrasado'
+                          ? `${p.diasUteisAtraso} dias úteis de atraso`
+                          : 'Dentro do prazo'}
+                      </span>
+                      <span className={estilos.valores}>
+                        <span className={estilos.risco}>{formatarMoeda(p.riscoEstimado)}</span>
+                        <span className={estilos.legenda}>Risco estimado</span>
+                      </span>
+                      <span className={estilos.abrir} aria-hidden="true">
+                        →
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          ))
       )}
 
       <PreviaPedido pedido={selecionado} aoFechar={fechar} />

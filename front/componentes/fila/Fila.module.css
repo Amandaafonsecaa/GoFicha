@@ -3,14 +3,6 @@
   gap: 24px;
 }
 
-.cabecalho {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 24px;
-  flex-wrap: wrap;
-}
-
 .rotulo {
   margin: 0 0 8px;
   font-size: 12px;
@@ -33,25 +25,6 @@
 .descricao strong {
   color: var(--texto);
   font-weight: 600;
-}
-
-.resumo {
-  margin: 0;
-}
-.resumo dt {
-  font-size: 12px;
-  color: var(--grafite);
-}
-.resumo dd {
-  margin: 2px 0 0;
-  color: var(--grafite);
-}
-.numero {
-  font-family: var(--fonte-titulo), sans-serif;
-  font-weight: 800;
-  font-size: 32px;
-  color: var(--fita);
-  letter-spacing: -0.04em;
 }
 
 .ferramentas {
@@ -90,12 +63,6 @@
   cursor: pointer;
 }
 
-.amostra {
-  margin: 0 0 0 auto;
-  font-size: 11px;
-  color: var(--grafite);
-}
-
 .lista {
   display: grid;
   gap: 8px;
@@ -104,14 +71,9 @@
   list-style: none;
 }
 
-.itemLista {
-  display: grid;
-  gap: 8px;
-}
-
 .ficha {
   display: grid;
-  grid-template-columns: 56px minmax(0, 1fr) auto 150px 64px;
+  grid-template-columns: 48px minmax(0, 1fr) auto 130px 18px;
   align-items: center;
   gap: 20px;
   width: 100%;
@@ -151,19 +113,6 @@
   box-shadow: -4px 0 0 var(--fita);
 }
 
-.ficha[data-fora] {
-  background: var(--folha-escura);
-  color: var(--texto);
-}
-.ficha[data-fora]::after {
-  background: linear-gradient(225deg, var(--mesa) 50%, #454543 50%);
-}
-.ficha[data-fora] .meta,
-.ficha[data-fora] .motivo,
-.ficha[data-fora] .legenda {
-  color: var(--grafite);
-}
-
 .posicao {
   font-size: 22px;
   font-weight: 600;
@@ -178,8 +127,7 @@
   font-weight: 700;
   font-size: 16px;
 }
-.meta,
-.motivo {
+.meta {
   font-size: 13px;
   color: var(--grafite-papel);
 }
@@ -191,7 +139,6 @@
 
 .prazo {
   font-size: 13px;
-  white-space: nowrap;
 }
 .prazo[data-atrasado] {
   font-weight: 600;
@@ -201,10 +148,6 @@
   color: var(--fita);
   justify-self: start;
 }
-.ficha[data-fora] .prazo[data-atrasado] {
-  background: var(--mesa);
-}
-
 .valores {
   display: grid;
   text-align: right;
@@ -216,36 +159,6 @@
 .legenda {
   font-size: 12px;
   color: var(--grafite-papel);
-}
-
-.movimento {
-  text-align: right;
-  font-size: 14px;
-}
-.movimento[data-sentido='subiu'] {
-  font-weight: 600;
-}
-
-.divisoria {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 12px 0 4px;
-  color: var(--tinta);
-}
-.divisoria span {
-  padding: 4px 10px;
-  background: var(--fita);
-  font-size: 12px;
-  font-weight: 600;
-  border-radius: 3px;
-}
-.divisoria::before,
-.divisoria::after {
-  content: '';
-  flex: 1;
-  height: 2px;
-  background: var(--fita);
 }
 
 .vazio {
@@ -274,43 +187,69 @@
   cursor: pointer;
 }
 
-/* celular: card compacto */
+.bandeja {
+  padding: 12px;
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+  background: var(--mesa-elevada);
+}
+
+.bandejaTopo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 4px 12px;
+}
+
+.bandejaTopo h2 {
+  font-size: 18px;
+}
+
+.bandejaTopo span {
+  color: var(--grafite);
+  font-size: 12px;
+}
+
+.bandeja[data-hoje] .bandejaTopo h2 {
+  background: var(--fita);
+  color: var(--tinta);
+  border-radius: 3px;
+  padding: 2px 8px;
+}
+
+.abrir {
+  text-align: right;
+}
+
 @media (max-width: 760px) {
   .ficha {
     grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-areas:
-      'pos id mov'
-      'pos prazo valores';
-    gap: 6px 14px;
-    padding: 14px 16px;
+      'pos id abrir'
+      '. prazo valores';
+    gap: 8px;
+    padding: 12px;
   }
   .posicao {
     grid-area: pos;
     align-self: start;
-    font-size: 18px;
+    font-size: 16px;
   }
   .identidade {
     grid-area: id;
   }
-  .motivo {
-    display: none;
+  .meta {
+    white-space: normal;
   }
   .prazo {
     grid-area: prazo;
-    align-self: end;
   }
   .valores {
     grid-area: valores;
   }
-  .valores .legenda:last-child {
-    display: none;
-  }
-  .movimento {
-    grid-area: mov;
-    align-self: start;
-  }
-  .amostra {
-    margin-left: 0;
+  .abrir {
+    grid-area: abrir;
   }
   .ficha:hover {
     transform: none;

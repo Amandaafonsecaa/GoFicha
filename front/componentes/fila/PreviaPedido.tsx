@@ -61,7 +61,7 @@ export function PreviaPedido({ pedido, aoFechar }: { pedido: PedidoFicticio | nu
 
           <header className={estilos.topo}>
             <div>
-              <p className={`${estilos.rotulo} mono`}>OPS:: N°{pedido.pedidoId}</p>
+              <p className={`${estilos.rotulo} mono`}>Pedido {pedido.pedidoId}</p>
               <h2 id="previa-titulo" className={estilos.titulo}>
                 {rotulosTipo[pedido.tipoExcecao]}
               </h2>
@@ -74,60 +74,43 @@ export function PreviaPedido({ pedido, aoFechar }: { pedido: PedidoFicticio | nu
             </button>
           </header>
 
-          <div className={estilos.posicoes}>
-            <div>
-              <span className={estilos.posicaoGrande}>{pedido.posicao}</span>
-              <span className={estilos.legenda}>posição na prioridade</span>
-            </div>
-            <p className={estilos.chegada}>
-              Na ordem de chegada era <strong>{pedido.posicaoChegada}</strong>.
-              <br />
-              <span className={estilos.motivo}>{pedido.motivoPrioridade}</span>
-            </p>
-            {pedido.dentroCapacidade ? (
-              <span className={`${estilos.carimbo} mono`}>ENTRA HOJE</span>
-            ) : (
-              <span className={`${estilos.carimbo} ${estilos.carimboFora} mono`}>FICA PARA DEPOIS</span>
-            )}
-          </div>
+          <section aria-labelledby="previa-resumo" className={estilos.resumo}>
+            <h3 id="previa-resumo">Situação do pedido</h3>
+            <dl className={estilos.dados}>
+              <div>
+                <dt>Status</dt>
+                <dd>{rotulosStatus[pedido.status]}</dd>
+              </div>
+              <div>
+                <dt>Prazo</dt>
+                <dd>
+                  {pedido.situacaoPrazo === 'atrasado'
+                    ? `${pedido.diasUteisAtraso} dias úteis de atraso`
+                    : 'Dentro do prazo'}
+                </dd>
+              </div>
+              <div>
+                <dt>Risco estimado</dt>
+                <dd className={estilos.destaque}>{formatarMoeda(pedido.riscoEstimado)}</dd>
+              </div>
+              <div>
+                <dt>Valor do pedido</dt>
+                <dd>{formatarMoeda(pedido.valorPedido)}</dd>
+              </div>
+            </dl>
+          </section>
 
-          <dl className={estilos.dados}>
-            <div>
-              <dt>Em risco (estimado)</dt>
-              <dd className={estilos.destaque}>{formatarMoeda(pedido.riscoEstimado)}</dd>
-            </div>
-            <div>
-              <dt>Valor do pedido</dt>
-              <dd>{formatarMoeda(pedido.valorPedido)}</dd>
-            </div>
-            <div>
-              <dt>Situação</dt>
-              <dd>{rotulosStatus[pedido.status]}</dd>
-            </div>
-            <div>
-              <dt>Prazo</dt>
-              <dd>
-                {pedido.situacaoPrazo === 'atrasado'
-                  ? `${pedido.diasUteisAtraso} dias úteis de atraso`
-                  : 'Dentro do prazo'}
-              </dd>
-            </div>
-            <div>
-              <dt>Transportadora</dt>
-              <dd>{pedido.transportadora}</dd>
-            </div>
-            <div>
-              <dt>Destino</dt>
-              <dd>
-                {pedido.cidade}/{pedido.uf}
-              </dd>
-            </div>
-          </dl>
+          <section aria-labelledby="previa-prioridade" className={estilos.secao}>
+            <h3 id="previa-prioridade">Prioridade na fila</h3>
+            <p className={estilos.contexto}>
+              <strong>{pedido.dentroCapacidade ? 'Para tratar hoje' : 'Para os próximos dias'}</strong>
+              {' · '}Posição {pedido.posicao} (era {pedido.posicaoChegada} na ordem de chegada).
+            </p>
+            <p className={estilos.contexto}>{pedido.motivoPrioridade}</p>
+          </section>
 
           <section aria-labelledby="previa-linha" className={estilos.secao}>
-            <h3 id="previa-linha" className={`${estilos.rotulo} mono`}>
-              N°01 LINHA DO TEMPO
-            </h3>
+            <h3 id="previa-linha">Linha do tempo</h3>
             <ol className={estilos.linha}>
               {marcosDo(pedido).map(m => (
                 <li key={m.rotulo} data-previsto={m.previsto || undefined} data-destaque={m.destaque || undefined}>
@@ -144,11 +127,21 @@ export function PreviaPedido({ pedido, aoFechar }: { pedido: PedidoFicticio | nu
             </ol>
           </section>
 
-          <footer className={estilos.rodape}>
-            <p className={estilos.aviso}>
-              A investigação com o Fichinha entra no próximo bloco. Este pedido é fictício.
-            </p>
-          </footer>
+          <section aria-labelledby="previa-entrega" className={estilos.secao}>
+            <h3 id="previa-entrega">Dados de entrega</h3>
+            <dl className={estilos.dados}>
+              <div>
+                <dt>Transportadora</dt>
+                <dd>{pedido.transportadora}</dd>
+              </div>
+              <div>
+                <dt>Destino</dt>
+                <dd>
+                  {pedido.cidade}/{pedido.uf}
+                </dd>
+              </div>
+            </dl>
+          </section>
         </article>
       )}
     </dialog>
