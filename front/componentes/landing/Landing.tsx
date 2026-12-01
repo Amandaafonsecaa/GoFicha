@@ -103,7 +103,6 @@ function Abertura() {
             Como funciona
           </a>
         </div>
-        <p className={estilos.semLogin}>Sem login. Todos os pedidos da demonstração são fictícios.</p>
       </div>
 
       <div className={estilos.palco} aria-hidden="true">

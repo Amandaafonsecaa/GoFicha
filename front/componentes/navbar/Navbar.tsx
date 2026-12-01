@@ -2,7 +2,6 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useEffect, useState } from 'react'
 import estilos from './Navbar.module.css'
 
 const destinos = [
@@ -11,30 +10,10 @@ const destinos = [
   { href: '/padroes', rotulo: 'Padrões' },
 ]
 
-/** Aviso de dados fictícios lido da própria API (`simulado`), uma vez por sessão. */
-let simuladoEmCache: boolean | null = null
-function useSimulado() {
-  const [simulado, setSimulado] = useState<boolean | null>(simuladoEmCache)
-  useEffect(() => {
-    if (simuladoEmCache !== null) return
-    fetch('/api/fila?limite=1', { cache: 'no-store' })
-      .then(r => (r.ok ? r.json() : null))
-      .then(corpo => {
-        if (typeof corpo?.simulado === 'boolean') {
-          simuladoEmCache = corpo.simulado
-          setSimulado(corpo.simulado)
-        }
-      })
-      .catch(() => {})
-  }, [])
-  return simulado
-}
-
 export function Navbar() {
   const caminho = usePathname()
   // O dossiê (/fila/[id]) continua dentro da seção Fila.
   const ativo = destinos.findIndex(d => caminho === d.href || caminho.startsWith(`${d.href}/`))
-  const simulado = useSimulado()
 
   return (
     <header className={estilos.barra}>
@@ -64,12 +43,6 @@ export function Navbar() {
             {ativo >= 0 && <li className={estilos.indicador} aria-hidden="true" role="presentation" />}
           </ul>
         </nav>
-
-        {simulado !== null && (
-          <span className="aviso-ficticio">
-            {simulado ? 'Dados fictícios de demonstração' : 'Dados de Operações · importação local'}
-          </span>
-        )}
       </div>
     </header>
   )
