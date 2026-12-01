@@ -4,6 +4,23 @@
   gap: 14px;
 }
 
+/* Entrada da tela, uma vez ao abrir: cabeçalho, cobertura e filtros. A lista entra na primeira carga
+   (data-primeira) e, depois, só anima ao trocar a ordem; filtrar ou paginar não a reanima. */
+@media (prefers-reduced-motion: no-preference) {
+  .pagina > :nth-child(-n + 3) {
+    animation: entrar 480ms var(--curva) both;
+  }
+  .pagina > :nth-child(2) {
+    animation-delay: 140ms;
+  }
+  .pagina > :nth-child(3) {
+    animation-delay: 280ms;
+  }
+  .bandeja[data-primeira] .lista {
+    animation: entrar 480ms var(--curva) 140ms both;
+  }
+}
+
 .cabecalho {
   display: flex;
   flex-wrap: wrap;
@@ -192,7 +209,9 @@
 .item:first-child .ficha {
   border-top-color: transparent;
 }
-.ficha:hover {
+/* Linha que abre o dossiê: o fundo muda no cursor e no foco por teclado, sem mudar a altura da linha. */
+.ficha:hover,
+.ficha:focus-visible {
   background: var(--folha-escura);
 }
 .ficha:focus-visible {
@@ -263,7 +282,23 @@
 
 .ficha:hover .abrir,
 .ficha:focus-visible .abrir {
+  color: var(--papel-claro);
+  font-weight: 600;
   text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Trocou Prioridade/Chegada: a lista inteira entra de uma vez, para marcar a nova ordem sem animar linha por linha. */
+@media (prefers-reduced-motion: no-preference) {
+  .bandeja[data-reordenada] .lista {
+    animation: reordenar 340ms var(--curva) both;
+  }
+}
+@keyframes reordenar {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
 }
 
 .divisoria {

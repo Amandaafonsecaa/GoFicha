@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
 import estilos from './MovelArquivo.module.css'
+import { useTrilhoGaveta } from './TrilhoGaveta.tsx'
 
 /** Pastas da gaveta, da frente para o fundo. Nomes curtos e fictícios, só para explorar a ilustração. */
 const pastas = [
@@ -26,7 +27,10 @@ const LARGURA_PALCO = 440
  */
 export function MovelArquivo() {
   const id = useId()
-  const [aberta, setAberta] = useState(false)
+  // Dentro do trilho, a rolagem conduz a gaveta; fora dele (ou com movimento reduzido), o puxador alterna as vistas.
+  const trilho = useTrilhoGaveta()
+  const [abertaLocal, setAbertaLocal] = useState(false)
+  const aberta = trilho ? trilho.aberta : abertaLocal
   const [tocada, setTocada] = useState<number | null>(null)
   const [escala, setEscala] = useState(1)
   const quadro = useRef<HTMLDivElement>(null)
@@ -44,13 +48,16 @@ export function MovelArquivo() {
 
   function alternar() {
     setTocada(null)
-    setAberta(!aberta)
+    if (trilho) trilho.alternar()
+    else setAbertaLocal(!aberta)
   }
 
   return (
     <div
       className={estilos.movel}
       data-aberta={aberta || undefined}
+      data-rolagem={trilho?.rolagem || undefined}
+      data-manual={trilho?.manual || undefined}
       role="group"
       aria-label="Ilustração: gaveteiro de arquivo com pastas de exemplo"
     >

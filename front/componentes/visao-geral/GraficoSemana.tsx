@@ -69,6 +69,8 @@ export function GraficoSemana({ semana }: { semana: Semana }) {
               aoFocar={() => setFixo(dia.data)}
               aoTeclar={e => teclas(e, i)}
               aoAbrir={() => router.push(urlFilaDia(dia.data))}
+              aoSelecionar={() => setFixo(dia.data)}
+              ladoDica={i >= 4 ? 'esquerda' : 'direita'}
             />
           ))}
         </div>
@@ -99,6 +101,8 @@ function Coluna({
   aoFocar,
   aoTeclar,
   aoAbrir,
+  aoSelecionar,
+  ladoDica,
 }: {
   dia: Dia
   maior: number
@@ -109,11 +113,30 @@ function Coluna({
   aoFocar: () => void
   aoTeclar: (e: KeyboardEvent<HTMLButtonElement>) => void
   aoAbrir: () => void
+  aoSelecionar: () => void
+  ladoDica: 'esquerda' | 'direita'
 }) {
   const altura = (dia.total / maior) * ALTURA
   const segmentos = ordemPilha.filter(t => dia.porTipo[t])
+  // No toque, o primeiro toque num dia só o seleciona (o detalhe ao lado mostra data, tipos e quantidades);
+  // o segundo abre a fila. Cursor, Enter e clique abrem direto, como antes.
+  const toqueEmOutroDia = useRef(false)
   return (
-    <div className={estilos.coluna} data-ativo={ativo || undefined} onMouseEnter={aoApontar}>
+    <div
+      className={estilos.coluna}
+      data-ativo={ativo || undefined}
+      onMouseEnter={aoApontar}
+      onPointerDown={evento => {
+        toqueEmOutroDia.current = evento.pointerType === 'touch' && !ativo
+      }}
+      onClickCapture={evento => {
+        if (!toqueEmOutroDia.current) return
+        toqueEmOutroDia.current = false
+        evento.preventDefault()
+        evento.stopPropagation()
+        aoSelecionar()
+      }}
+    >
       <span className={`${estilos.totalDia} mono`} aria-hidden="true">
         {dia.total > 0 ? formatarInteiro(dia.total) : '–'}
       </span>
@@ -128,10 +151,10 @@ function Coluna({
                   key={tipo}
                   className={estilos.segmento}
                   style={{ flexBasis: h, background: corDe(tipo) }}
-                  title={`${rotuloDe(tipo)}: ${n}. Veja os tipos no detalhe do dia.`}
                   aria-hidden="true"
                 >
                   {h >= 20 && <span className="mono">{n}</span>}
+                  <Dica dia={dia} tipo={tipo} n={n} lado={ladoDica} />
                 </span>
               )
             }
@@ -142,10 +165,10 @@ function Coluna({
                 tabIndex={-1}
                 className={estilos.segmento}
                 style={{ flexBasis: h, background: corDe(tipo) }}
-                title={`${rotuloDe(tipo)}: ${n} em ${formatarDataCurta(dia.data)}`}
                 aria-label={`${rotuloDe(tipo)}: ${n} em ${formatarDataCurta(dia.data)}. Abrir na fila`}
               >
                 {h >= 20 && <span className="mono">{n}</span>}
+                <Dica dia={dia} tipo={tipo} n={n} lado={ladoDica} />
               </Link>
             )
           })}
@@ -165,6 +188,20 @@ function Coluna({
         <span className="mono">{formatarDataCurta(dia.data)}</span>
       </button>
     </div>
+  )
+}
+
+/** Dica do segmento sob o cursor: dia, tipo e quantidade. O segmento já tem nome acessível próprio. */
+function Dica({ dia, tipo, n, lado }: { dia: Dia; tipo: string; n: number; lado: 'esquerda' | 'direita' }) {
+  return (
+    <span className={estilos.dica} data-lado={lado} aria-hidden="true">
+      <span className={estilos.dicaDia}>
+        {diaDaSemana(dia.data)} · {formatarDataCurta(dia.data)}
+      </span>
+      <span>
+        {rotuloDe(tipo)}: <strong>{formatarInteiro(n)}</strong>
+      </span>
+    </span>
   )
 }
 

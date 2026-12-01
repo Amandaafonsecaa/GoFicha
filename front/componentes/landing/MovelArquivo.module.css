@@ -376,3 +376,29 @@
       background 160ms ease;
   }
 }
+
+/* ---------- Gaveta conduzida pela rolagem ---------- */
+/*
+ * --progresso (0 a 1) vem do TrilhoGaveta. Etapas: 0–0,1 móvel fechado; 0,1–0,4 a gaveta desliza; 0,4–0,78 a câmera
+ * sobe até a vista de cima; 0,78–1 pausa com a gaveta aberta para explorar as etiquetas. Cada parte da transformação
+ * vai do valor da vista frontal ao da vista de cima, os mesmos das duas vistas acima.
+ */
+.movel[data-rolagem] {
+  --gaveta: clamp(0, (var(--progresso, 0) - 0.1) / 0.3, 1);
+  --camera: clamp(0, (var(--progresso, 0) - 0.4) / 0.38, 1);
+}
+.movel[data-rolagem] .gaveta {
+  transform: translate3d(0, -117px, calc(131px + 200px * var(--gaveta)));
+}
+.movel[data-rolagem] .mundo {
+  transform: translateY(calc(18px + 4px * var(--camera))) translateZ(calc(-150px + 400px * var(--camera)))
+    rotateX(calc(-9deg - 51deg * var(--camera))) rotateY(calc(-14deg + 14deg * var(--camera)))
+    translate3d(0, calc(117px * var(--camera)), calc(-232px * var(--camera)));
+}
+
+/* Seguindo a rolagem, o movimento acompanha a página sem atraso. Pelo puxador (data-manual), valem as transições
+   das duas vistas: primeiro a gaveta, depois a câmera, e o inverso ao fechar. */
+.movel[data-rolagem]:not([data-manual]) .gaveta,
+.movel[data-rolagem]:not([data-manual]) .mundo {
+  transition: none;
+}

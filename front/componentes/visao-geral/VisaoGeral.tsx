@@ -73,6 +73,7 @@ export function VisaoGeral() {
                 {resumo.dados.fichas.map(f => (
                   <li key={f.id}>
                     <Link href={`/fila/${encodeURIComponent(f.id)}`} className={estilos.topoFicha}>
+                      <span className="sr-only">Abrir dossiê: </span>
                       <span className={`${estilos.topoPosicao} mono`}>N°{String(f.posicao).padStart(2, '0')}</span>
                       <span className={estilos.topoTexto}>
                         <strong>{rotuloTipo(f.tipoExcecao)}</strong>
@@ -82,8 +83,8 @@ export function VisaoGeral() {
                         </span>
                       </span>
                       <span className={estilos.topoRisco}>{formatarMoeda(f.riscoEstimado)}</span>
-                      <span aria-hidden="true" className={estilos.topoSeta}>
-                        →
+                      <span className={estilos.topoAbrir} aria-hidden="true">
+                        Abrir dossiê <span className={estilos.topoSeta}>→</span>
                       </span>
                     </Link>
                   </li>

@@ -65,8 +65,16 @@
   padding: 0 18px;
   font-size: 16px;
 }
-.etiqueta:hover {
+/* Feedback da etiqueta sob o cursor ou em foco: fundo mais claro e um filete no alto. O amarelo fica só para a
+   escolhida, e o contorno de foco é creme para não ser confundido com seleção. */
+.etiqueta:hover,
+.etiqueta:focus-visible {
   background: var(--papel-claro);
+  box-shadow: inset 0 3px 0 var(--grafite-papel);
+}
+.etiqueta:focus-visible {
+  outline: 2px solid var(--papel-claro);
+  outline-offset: 3px;
 }
 .etiqueta[data-escolhida] {
   height: calc(var(--altura) + 8px);

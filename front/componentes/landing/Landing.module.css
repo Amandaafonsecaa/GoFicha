@@ -249,34 +249,36 @@
   height: auto;
 }
 
+/* Abertura: sobretítulo, título, descrição e botões em sequência (520 ms cada, 130 ms entre eles); a ficha e o
+   Fichinha entram junto da composição. */
 @media (prefers-reduced-motion: no-preference) {
   .mascote {
     animation:
-      chegar 900ms var(--curva) both,
-      vasculhar 3.6s 900ms ease-in-out infinite;
+      chegar 700ms 260ms var(--curva) both,
+      vasculhar 3.6s 1.6s ease-in-out infinite;
     transform-origin: 50% 90%;
   }
   .fichaFundo {
-    animation: assentar 700ms 120ms var(--curva) both;
+    animation: assentar 640ms 140ms var(--curva) both;
   }
   .aberturaTexto > * {
-    animation: entrar 600ms var(--curva) both;
+    animation: entrar 520ms var(--curva) both;
   }
   .aberturaTexto > :nth-child(2) {
-    animation-delay: 60ms;
+    animation-delay: 130ms;
   }
   .aberturaTexto > :nth-child(3) {
-    animation-delay: 120ms;
+    animation-delay: 260ms;
   }
   .aberturaTexto > :nth-child(4) {
-    animation-delay: 180ms;
+    animation-delay: 390ms;
   }
 }
 
 @keyframes chegar {
   from {
     opacity: 0;
-    transform: translateX(40px) rotate(6deg);
+    transform: translateY(12px);
   }
 }
 @keyframes vasculhar {
@@ -599,16 +601,6 @@
   line-height: 1.5;
 }
 
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .quadro {
-      animation: entrar linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 60%;
-    }
-  }
-}
-
 .ficha {
   position: relative;
   margin-top: 18px;
@@ -765,6 +757,12 @@
 /* ---------- Convite ---------- */
 .convite {
   padding: 104px 0 0;
+}
+
+/* Seção do gaveteiro: a rolagem conduz a gaveta enquanto a seção atravessa a tela. Só uma folga curta no fim, para
+   sobrar um trecho com a gaveta já aberta antes de a página acabar. */
+.trilhoGaveta[data-rolagem] {
+  padding-bottom: 8vh;
 }
 
 .conviteInterno {
