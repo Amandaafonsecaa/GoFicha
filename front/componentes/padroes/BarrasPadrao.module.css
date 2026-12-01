@@ -1,0 +1,207 @@
+.area {
+  --bp-texto: var(--texto);
+  --bp-sec: var(--grafite);
+  --bp-trilho: var(--mesa);
+  --bp-alvo: var(--papel);
+  --bp-linha: var(--linha-forte);
+  --bp-realce: rgb(255 255 255 / 3%);
+  display: grid;
+  gap: 10px;
+  color: var(--bp-texto);
+}
+.area[data-superficie='papel'] {
+  --bp-texto: var(--tinta);
+  --bp-sec: var(--grafite-papel);
+  --bp-trilho: #dcd9d2;
+  --bp-alvo: var(--tinta);
+  --bp-linha: #b9b6ae;
+  --bp-realce: rgb(0 0 0 / 4%);
+}
+
+.legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  font-size: 12.5px;
+  color: var(--bp-sec);
+}
+.legenda span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.legenda i {
+  display: inline-block;
+  width: 16px;
+  border-radius: 2px;
+}
+.legenda i[data-tipo='alvo'] {
+  height: 8px;
+  background: var(--bp-alvo);
+}
+.legenda i[data-tipo='base'] {
+  height: 3px;
+  background: var(--bp-sec);
+}
+.legenda i[data-tipo='padrao'] {
+  height: 8px;
+  background: var(--fita);
+}
+
+.lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.linha {
+  display: grid;
+  grid-template-columns: 180px minmax(120px, 1fr) auto;
+  grid-template-areas: 'nome barras numeros' 'nome barras acao';
+  align-items: center;
+  column-gap: 18px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  animation: entrar var(--medio) var(--curva) both;
+}
+.linha:has(.verNaFila) {
+  grid-template-columns: 180px minmax(120px, 1fr) auto auto;
+  grid-template-areas: 'nome barras numeros acao';
+}
+.linha[data-pedido] {
+  border-color: var(--bp-linha);
+  background: var(--bp-realce);
+}
+
+.nome {
+  grid-area: nome;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  min-width: 0;
+}
+
+.etiquetaPedido,
+.etiquetaPadrao,
+.etiquetaNeutra {
+  font-family: var(--fonte-mono), monospace;
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  text-transform: uppercase;
+}
+.etiquetaPedido {
+  border: 1px solid var(--bp-texto);
+}
+.etiquetaPadrao {
+  background: var(--fita);
+  color: var(--tinta);
+  font-weight: 600;
+}
+.etiquetaNeutra {
+  border: 1px dashed var(--bp-sec);
+  color: var(--bp-sec);
+}
+
+.barras {
+  grid-area: barras;
+  display: grid;
+  gap: 4px;
+}
+
+.trilho,
+.trilhoBase {
+  display: block;
+  background: var(--bp-trilho);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.trilho {
+  height: 10px;
+}
+.trilhoBase {
+  height: 3px;
+  background: transparent;
+}
+
+.alvo,
+.base {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  transform-origin: left;
+  animation: encher 520ms var(--curva) both;
+}
+.alvo {
+  background: var(--bp-alvo);
+}
+.linha[data-padrao] .alvo {
+  background: var(--fita);
+}
+.base {
+  background: var(--bp-sec);
+}
+
+@keyframes encher {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.numeros {
+  grid-area: numeros;
+  display: grid;
+  grid-template-columns: 48px 72px 56px 120px 104px;
+  gap: 12px;
+  margin: 0;
+}
+.numeros div {
+  display: grid;
+}
+.numeros dt {
+  font-family: var(--fonte-mono), monospace;
+  font-size: 10px;
+  text-transform: uppercase;
+  color: var(--bp-sec);
+}
+.numeros dd {
+  margin: 0;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.razao {
+  color: var(--bp-sec);
+}
+
+.verNaFila {
+  grid-area: acao;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--bp-linha);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.verNaFila:hover {
+  border-color: var(--bp-sec);
+}
+.linha[data-padrao] .verNaFila {
+  border-color: var(--fita);
+}
+
+.resto {
+  margin: 0;
+  font-size: 13px;
+  color: var(--bp-sec);
+}
