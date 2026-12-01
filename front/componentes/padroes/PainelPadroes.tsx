@@ -1,29 +1,52 @@
 'use client'
 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import type { Dimensao } from '#back/aplicacao/contratos.ts'
+import { useState } from 'react'
+import type { Dimensao, Padroes } from '#back/aplicacao/contratos.ts'
 import { buscarPadroes } from '#front/api/cliente.ts'
 import { useRecurso } from '#front/api/use-recurso.ts'
-import { Carregando, Falha, Vazio } from '#front/componentes/comum/Estados.tsx'
-import { formatarData, formatarInteiro, formatarMoeda } from '#front/formatacao.ts'
-import { dimensoesPadrao, rotulosDimensao, rotuloTipo, tiposExcecao } from '#front/rotulos.ts'
-import { BarrasPadrao } from './BarrasPadrao.tsx'
+import filtrosEstilos from '#front/componentes/comum/BarraFiltros.module.css'
+import { FiltroPeriodo } from '#front/componentes/comum/FiltroPeriodo.tsx'
+import { Seletor } from '#front/componentes/comum/Seletor.tsx'
+import { formatarData } from '#front/formatacao.ts'
+import { dimensoesPadrao, rotulosDimensao } from '#front/rotulos.ts'
+import { Fichario } from './Fichario.tsx'
 import estilos from './PainelPadroes.module.css'
+import { ResultadoPadrao } from './ResultadoPadrao.tsx'
 
-/** Recortes que a aplicação investiga por padrão (impressora, lote, brinde, CD + turno). */
-const atalhos: { dimensao: Dimensao; tipo: string }[] = [
-  { dimensao: 'maquina', tipo: 'falha_personalizacao' },
-  { dimensao: 'lote', tipo: 'vazamento_produto' },
-  { dimensao: 'brinde', tipo: 'item_faltante' },
-  { dimensao: 'cd_turno', tipo: 'item_faltante' },
-]
+/** Dimensões em que a aplicação investiga cada tipo; a primeira abre ao escolher a etiqueta. */
+const analisesPorTipo: Partial<Record<string, Dimensao[]>> = {
+  falha_personalizacao: ['maquina'],
+  vazamento_produto: ['lote'],
+  item_faltante: ['brinde', 'cd_turno'],
+}
+
+const DIMENSAO_INICIAL = 'maquina'
+const TIPO_INICIAL = 'falha_personalizacao'
+
+/** Opções de "Analisar por": as sugeridas para o tipo primeiro (ex.: Brinde e CD + turno em Item faltante). */
+function opcoesDeAnalise(tipo: string) {
+  const sugeridas = analisesPorTipo[tipo] ?? []
+  return [...sugeridas, ...dimensoesPadrao.filter(d => !sugeridas.includes(d))].map(dimensao => ({
+    valor: dimensao,
+    rotulo: rotulosDimensao[dimensao],
+  }))
+}
+
+/** "em todo o período disponível", "entre 10/01/2026 e 20/01/2026". */
+function periodoDe({ inicio, fim }: Pick<Padroes, 'inicio' | 'fim'>) {
+  if (inicio && fim) return `entre ${formatarData(inicio)} e ${formatarData(fim)}`
+  if (inicio) return `a partir de ${formatarData(inicio)}`
+  if (fim) return `até ${formatarData(fim)}`
+  return 'em todo o período disponível'
+}
 
 export function PainelPadroes() {
   const router = useRouter()
   const caminho = usePathname()
   const params = useSearchParams()
-  const dimensao = (params.get('dimensao') as Dimensao) || 'maquina'
-  const tipo = params.get('tipo') || 'falha_personalizacao'
+  const dimensao = (params.get('dimensao') as Dimensao) || DIMENSAO_INICIAL
+  const tipo = params.get('tipo') || TIPO_INICIAL
   const inicio = params.get('inicio') ?? ''
   const fim = params.get('fim') ?? ''
 
@@ -32,18 +55,26 @@ export function PainelPadroes() {
   if (fim) consulta.set('fim', fim)
   const padroes = useRecurso(`padroes:${consulta}`, () => buscarPadroes(consulta))
 
+  // As etiquetas mantêm as últimas contagens enquanto a próxima análise carrega, sem piscar.
+  const [frequencias, setFrequencias] = useState<Padroes['frequenciaTipos'] | null>(null)
+  const recebidas = padroes.estado === 'pronto' ? padroes.dados.frequenciaTipos : null
+  if (recebidas && recebidas !== frequencias) setFrequencias(recebidas)
+
   function atualizar(mudancas: Record<string, string | null>) {
     const novo = new URLSearchParams(params.toString())
     for (const [chave, valor] of Object.entries(mudancas)) {
       if (valor) novo.set(chave, valor)
       else novo.delete(chave)
     }
-    router.replace(`${caminho}?${novo}`, { scroll: false })
+    router.replace(novo.size ? `${caminho}?${novo}` : caminho, { scroll: false })
+  }
+
+  function escolherTipo(novo: string) {
+    const analises = analisesPorTipo[novo]
+    atualizar({ tipo: novo, dimensao: analises && !analises.includes(dimensao) ? analises[0] : dimensao })
   }
 
   const dados = padroes.estado === 'pronto' ? padroes.dados : null
-  const sinalizados = dados?.grupos.filter(g => g.concentracao === true) ?? []
-  const descritivo = dados ? dados.grupos.every(g => g.participacaoBase === null) : false
 
   return (
     <div className={estilos.pagina}>
@@ -51,135 +82,53 @@ export function PainelPadroes() {
         <div>
           <p className="rotulo-mono">Referência:: {dados ? formatarData(dados.dataReferencia) : '—'}</p>
           <h1 className={estilos.titulo}>Padrões</h1>
-          <p className={estilos.descricao}>
-            Onde um tipo de exceção se concentra mais do que nas demais exceções. Associação observada, não causa.
-          </p>
         </div>
       </header>
 
-      <div className={estilos.atalhos} role="group" aria-label="Recortes sugeridos">
-        {atalhos.map(a => {
-          const ativo = a.dimensao === dimensao && a.tipo === tipo
-          return (
+      <div className={filtrosEstilos.filtros} role="group" aria-label="Analisar e filtrar padrões">
+        <div className={filtrosEstilos.linhaFiltros}>
+          <Seletor
+            rotulo="Analisar por"
+            valor={dimensao}
+            opcoes={opcoesDeAnalise(tipo)}
+            aoMudar={dimensao => atualizar({ dimensao })}
+          />
+          <FiltroPeriodo
+            inicio={inicio}
+            fim={fim}
+            aoMudarInicio={inicio => atualizar({ inicio: inicio || null })}
+            aoMudarFim={fim => atualizar({ fim: fim || null })}
+          />
+          {(tipo !== TIPO_INICIAL || dimensao !== DIMENSAO_INICIAL || inicio || fim) && (
             <button
-              key={`${a.dimensao}-${a.tipo}`}
               type="button"
-              className={estilos.atalho}
-              aria-pressed={ativo}
-              onClick={() => atualizar({ dimensao: a.dimensao, tipo: a.tipo })}
+              className={filtrosEstilos.limpar}
+              onClick={() => atualizar({ tipo: null, dimensao: null, inicio: null, fim: null })}
             >
-              <span className={estilos.atalhoDimensao}>{rotulosDimensao[a.dimensao]}</span>
-              <span className={estilos.atalhoTipo}>{rotuloTipo(a.tipo)}</span>
+              Limpar filtros
             </button>
-          )
-        })}
-      </div>
-
-      <div className={estilos.recorte} role="group" aria-label="Recorte analisado">
-        <label className={estilos.campo}>
-          <span>Tipo de exceção</span>
-          <select value={tipo} onChange={e => atualizar({ tipo: e.target.value })}>
-            <option value="todos">Todos os tipos</option>
-            {tiposExcecao.map(t => (
-              <option key={t} value={t}>
-                {rotuloTipo(t)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className={estilos.campo}>
-          <span>Dimensão</span>
-          <select value={dimensao} onChange={e => atualizar({ dimensao: e.target.value })}>
-            {dimensoesPadrao.map(d => (
-              <option key={d} value={d}>
-                {rotulosDimensao[d]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <div className={estilos.periodo} role="group" aria-labelledby="rotulo-periodo">
-          <span id="rotulo-periodo" className={estilos.periodoRotulo}>
-            Período (abertura da exceção)
-          </span>
-          <span className={estilos.periodoCampos}>
-            <input
-              type="date"
-              aria-label="De"
-              value={inicio}
-              onChange={e => atualizar({ inicio: e.target.value || null })}
-            />
-            <span aria-hidden="true">–</span>
-            <input
-              type="date"
-              aria-label="Até"
-              value={fim}
-              onChange={e => atualizar({ fim: e.target.value || null })}
-            />
-          </span>
+          )}
         </div>
       </div>
 
-      {padroes.estado === 'carregando' && <Carregando texto="Procurando concentrações…" linhas={5} />}
-      {padroes.estado === 'falha' && (
-        <Falha erro={padroes.erro} titulo="Os padrões não carregaram" aoTentar={padroes.recarregar} />
-      )}
-      {dados && (
-        <section className={estilos.cartao} aria-labelledby="achados-titulo">
-          <div className={estilos.resumo}>
-            <div>
-              <h2 id="achados-titulo" className={estilos.subtitulo}>
-                {dados.tipo === 'todos' ? 'Todos os tipos' : rotuloTipo(dados.tipo)} por{' '}
-                {rotulosDimensao[dados.dimensao].toLowerCase()}
-              </h2>
-              <p className={estilos.periodoTexto}>
-                {dados.inicio || dados.fim
-                  ? `Exceções abertas ${dados.inicio ? `de ${formatarData(dados.inicio)}` : ''} ${dados.fim ? `até ${formatarData(dados.fim)}` : ''}`
-                  : 'Todo o snapshot'}
-                {dados.simulado && ' · dados fictícios'}
-              </p>
+      <Fichario frequencias={frequencias} selecionado={tipo} aoEscolher={escolherTipo}>
+        <section className={estilos.resultado} aria-label="Resultado da análise" aria-busy={!dados}>
+          {padroes.estado === 'carregando' && (
+            <p className={estilos.estado} role="status">
+              Procurando concentrações…
+            </p>
+          )}
+          {padroes.estado === 'falha' && (
+            <div className={estilos.estado} role="alert">
+              <p>Os padrões não carregaram.</p>
+              <button type="button" className={estilos.tentar} onClick={padroes.recarregar}>
+                Tentar novamente
+              </button>
             </div>
-            <dl className={estilos.totais}>
-              <div>
-                <dt>Casos do tipo</dt>
-                <dd>{formatarInteiro(dados.totalElegivel)}</dd>
-              </div>
-              <div>
-                <dt>Base de comparação</dt>
-                <dd>{formatarInteiro(dados.totalBase)}</dd>
-              </div>
-              <div>
-                <dt>Sem informação</dt>
-                <dd>{formatarInteiro(dados.semInformacao)}</dd>
-              </div>
-            </dl>
-          </div>
-
-          {sinalizados.length > 0 && (
-            <p className={estilos.achado}>
-              <span className={estilos.carimbo}>PADRÃO</span>
-              {sinalizados.length === 1
-                ? `${rotulosDimensao[dados.dimensao]} ${sinalizados[0].valor} concentra mais casos do que a base indica`
-                : `${sinalizados.length} grupos concentram mais casos do que a base indica`}
-              , somando {formatarMoeda(sinalizados.reduce((s, g) => s + g.riscoEstimadoTotal, 0))} em risco.
-            </p>
           )}
-          {descritivo && dados.grupos.length > 0 && (
-            <p className={estilos.descritivo}>
-              Recorte descritivo: não há base de comparação suficiente, então mostramos só contagem e participação.
-            </p>
-          )}
-
-          {dados.grupos.length === 0 ? (
-            <Vazio titulo="Nenhum caso neste recorte." texto="Mude o tipo, a dimensão ou o período." />
-          ) : (
-            <BarrasPadrao padroes={dados} verNaFila />
-          )}
-          <p className={estilos.nota}>
-            Contagens em casos (exceções). Participação = parcela dos casos do tipo; base = parcela nas demais exceções.
-            A Fila conta pedidos, então um pedido com dois casos aparece uma vez.
-          </p>
+          {dados && <ResultadoPadrao padroes={dados} periodo={periodoDe(dados)} />}
         </section>
-      )}
+      </Fichario>
     </div>
   )
 }
