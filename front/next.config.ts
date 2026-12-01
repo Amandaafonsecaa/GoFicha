@@ -9,7 +9,7 @@ const config: NextConfig = {
   turbopack: { root: raiz },
   outputFileTracingRoot: raiz,
   outputFileTracingExcludes: {
-    '/*': ['../.goficha-local/**/*', '../docs/privado/**/*', '../.superpowers/**/*', '../.env*'],
+    '/*': ['../.goficha-local/**/*', '../docs/privado/**/*', '../.superpowers/**/*', '../.env*', './.env*'],
   },
   typescript: { tsconfigPath: '../tsconfig.json' },
 }
