@@ -24,6 +24,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       lang="pt-BR"
       className={`${inter.variable} ${interTight.variable} ${mono.variable}`}
       suppressHydrationWarning
+      data-scroll-behavior="smooth"
     >
       <body>{children}</body>
     </html>

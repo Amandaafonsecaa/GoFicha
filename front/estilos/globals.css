@@ -37,6 +37,16 @@ body {
   margin: 0;
 }
 
+/* Rolagem suave em âncoras e rolagens programáticas; a navbar fixa não cobre o destino. */
+html {
+  scroll-padding-top: calc(var(--navbar) + 16px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
 body {
   min-height: 100dvh;
   background: var(--mesa);

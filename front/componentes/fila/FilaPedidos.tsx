@@ -87,7 +87,7 @@ export function FilaPedidos() {
     const { rolagem, casoId } = restaurar.current
     restaurar.current = null
     const aplicar = () => {
-      window.scrollTo({ top: rolagem })
+      window.scrollTo({ top: rolagem, behavior: 'instant' })
       if (casoId)
         document.querySelector<HTMLElement>(`[data-caso="${CSS.escape(casoId)}"]`)?.focus({ preventScroll: true })
     }
