@@ -46,10 +46,9 @@ export function FolhaPadrao({ dossie }: { dossie: Dossie }) {
     <div className={estilos.folhaConteudo}>
       <div className={estilos.folhaTopo}>
         <div>
-          <h2 className={estilos.folhaTitulo}>Puxar o fio</h2>
+          <h2 className={estilos.folhaTitulo}>Padrões</h2>
           <p className={estilos.folhaSub}>
-            Este pedido é isolado ou faz parte de um padrão? Distribuição de{' '}
-            <strong>{rotuloTipo(dossie.tipoExcecao).toLowerCase()}</strong> por{' '}
+            Compare este pedido com outros casos de <strong>{rotuloTipo(dossie.tipoExcecao).toLowerCase()}</strong> por{' '}
             {rotulosDimensao[dimensao].toLowerCase()}.
           </p>
         </div>
@@ -84,7 +83,7 @@ export function FolhaPadrao({ dossie }: { dossie: Dossie }) {
         </p>
       )}
 
-      {padroes.estado === 'carregando' && <Carregando texto="Puxando o fio…" linhas={4} />}
+      {padroes.estado === 'carregando' && <Carregando texto="Carregando padrões…" linhas={4} />}
       {padroes.estado === 'falha' && <Falha erro={padroes.erro} aoTentar={padroes.recarregar} />}
       {padroes.estado === 'pronto' &&
         (padroes.dados.grupos.length === 0 ? (
@@ -105,9 +104,6 @@ export function FolhaPadrao({ dossie }: { dossie: Dossie }) {
               ) : (
                 <p className={estilos.semSinal}>O dossiê não informa o valor de brinde deste pedido.</p>
               )}
-              <p className={estilos.notaPequena}>
-                Associação observada nos casos, não causa. Percentuais entre exceções, não taxa de falha.
-              </p>
             </div>
           </>
         ))}

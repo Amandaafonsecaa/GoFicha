@@ -77,19 +77,23 @@ export function ListaDeMarcos({ dossie, destaque }: { dossie: Dossie; destaque?:
   const fontePorMarco = new Map(dossie.fatos.filter(f => f.marcoId).map(f => [f.marcoId!, f.fonte]))
   return (
     <ol className={estilos.marcos}>
-      {dossie.marcos.map(m => (
-        <li key={m.id} data-natureza={m.natureza} data-destaque={destaque === m.id || undefined}>
-          <span className={estilos.marcoPonto} aria-hidden="true" />
-          <span className={estilos.marcoNome}>{rotuloMarco(m, dossie.id)}</span>
-          <time dateTime={m.data} className="mono">
-            {formatarData(m.data)}
-          </time>
-          <span className={estilos.natureza} data-natureza={m.natureza}>
-            {m.natureza === 'previsto' ? 'Previsto' : 'Registrado'}
-          </span>
-          <span className={`${estilos.fonte} mono`}>{fontePorMarco.get(m.id) ?? '—'}</span>
-        </li>
-      ))}
+      {dossie.marcos.map(m => {
+        const fonte = fontePorMarco.get(m.id)
+        return (
+          <li key={m.id} data-natureza={m.natureza} data-destaque={destaque === m.id || undefined}>
+            <span className={estilos.marcoPonto} aria-hidden="true" />
+            <span className={estilos.marcoNome} title={fonte}>
+              {rotuloMarco(m, dossie.id)}
+            </span>
+            <time dateTime={m.data} className="mono">
+              {formatarData(m.data)}
+            </time>
+            <span className={estilos.natureza} data-natureza={m.natureza}>
+              {m.natureza === 'previsto' ? 'Previsto' : 'Registrado'}
+            </span>
+          </li>
+        )
+      })}
     </ol>
   )
 }

@@ -28,7 +28,7 @@ const cacheInvestigacao = new Map<string, Investigacao>()
 const folhas = [
   { n: 1, rotulo: 'Linha do tempo' },
   { n: 2, rotulo: 'Investigação' },
-  { n: 3, rotulo: 'Puxar o fio' },
+  { n: 3, rotulo: 'Padrões' },
   { n: 4, rotulo: 'Nota de custo' },
 ] as const
 
@@ -264,8 +264,8 @@ function FolhaLinhaDoTempo({ dossie }: { dossie: DadosDossie }) {
       <ListaDeMarcos dossie={dossie} />
       {dossie.prazo.divergente && (
         <p className={estilos.alerta}>
-          O prazo prometido ({formatarData(dossie.prazo.prometido)}) difere do prazo calculado pela regra de SLA (
-          {formatarData(dossie.prazo.calculado)}).
+          O prazo recalculado pelo SLA é {formatarData(dossie.prazo.calculado)}. O atraso usa o prazo prometido na linha
+          do tempo.
         </p>
       )}
       {dossie.lacunas.length > 0 && (
