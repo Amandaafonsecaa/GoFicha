@@ -62,3 +62,15 @@ npm run build
 
 O build funciona sem chave do Groq e baixa as fontes do Google durante a compilação. Para rodar o build localmente,
 execute `npm start` na raiz e abra [localhost:3000](http://localhost:3000).
+
+## Créditos dos materiais
+
+As fontes distribuídas pelo app usam a SIL Open Font License 1.1. Os arquivos abaixo incluem os avisos de copyright
+originais e são servidos pelo app em `/licencas/`.
+
+- [Inter](front/public/licencas/inter-OFL.txt)
+- [Inter Tight](front/public/licencas/intertight-OFL.txt)
+- [JetBrains Mono](front/public/licencas/jetbrainsmono-OFL.txt)
+
+As imagens `buscando.png` e `concluido.png`, em `front/public/fichinha/`, são adaptações de poses da prancha do
+Fichinha, cuja arte foi gerada com GPT.
