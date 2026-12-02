@@ -2,7 +2,7 @@
 
 **Qual pedido com exceção o time de Operações deve tratar primeiro, e por quê?**
 
-A GoFicha é uma central de triagem e investigação de pedidos, desenvolvida com Codex para o cenário de Operações do Desafio AI-First do Gogroup. Com uma capacidade diária limitada, ela ajuda a equipe a decidir por onde começar, conferir os fatos do pedido e perceber quando a mesma exceção se concentra em um ponto do processo.
+A GoFicha é uma central de triagem e investigação de pedidos com exceção para equipes de Operações. Ela ajuda a decidir quais pedidos tratar dentro da capacidade diária, conferir as evidências de cada caso e identificar problemas recorrentes no processo.
 
 **[Abrir a demo da GoFicha](https://go-ficha.vercel.app)** · Acesso sem login, com pedidos fictícios.
 
@@ -27,7 +27,7 @@ O **Fichinha** é o mascote e o agente de investigação da GoFicha. A lupa do m
 - **Dossiê em camadas.** A ficha reúne a identificação e a posição na fila. Cada aba abre uma folha com uma tarefa específica. A metáfora do papel dá lugar ao detalhe sem misturar linha do tempo, investigação, padrões e nota de custo.
 - **Cálculo no back-end, investigação com IA.** O servidor calcula prazos, risco, custos e concentrações. O Groq recebe os fatos já apurados e devolve referências a essas evidências. O servidor valida as referências e monta a resposta exibida na aplicação.
 - **Padrões como pistas.** Uma concentração ajuda a escolher onde investigar. O recorte na fila aproxima o padrão agregado dos pedidos que precisam ser conferidos.
-- **Demo pública com base própria.** Os dados fornecidos no desafio foram explorados em ambiente privado. A aplicação publicada usa uma base fictícia gerada pelo projeto, processada pelas mesmas regras de fila, risco, padrões e dossiê.
+- **Dados fictícios para demonstração.** A aplicação gera uma base de pedidos fictícios para explorar a fila, os cálculos de risco, os padrões e os dossiês.
 
 ### Um caso para explorar
 
