@@ -31,8 +31,8 @@ O **Fichinha** é o mascote e o agente de investigação da GoFicha. A lupa do m
 
 ### Um caso para explorar
 
-1. Abra a [fila filtrada para o pedido DEMO-170](https://go-ficha.vercel.app/fila?busca=DEMO-170).
-2. Abra o dossiê. O pedido saiu da posição **170** na chegada para a **1ª** por prioridade, com **R$ 130,50** em risco estimado. A aba **Nota de custo** mostra as parcelas dessa conta.
+1. Abra a [fila filtrada para o pedido DEMO-181](https://go-ficha.vercel.app/fila?busca=DEMO-181).
+2. Abra o dossiê. O pedido tem uma exceção por vazamento de produto e vai da posição **180** na chegada à **111ª** por prioridade, com **R$ 36,00** em risco estimado. A aba **Nota de custo** mostra as parcelas dessa conta.
 3. Vá à aba **Investigação** e clique em **Investigar com o Fichinha**. Confira a fonte das evidências e o próximo passo sugerido.
 4. Em **Padrões**, escolha **Falha de personalização** e analise por **Máquina**. A demo destaca a **MAQ-A**, com 24 casos. Use **Ver na fila** para conferir o grupo.
 
