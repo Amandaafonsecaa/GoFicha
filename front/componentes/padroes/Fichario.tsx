@@ -32,7 +32,7 @@ export function Fichario({
             <button
               key={tipo}
               type="button"
-              className={abasEstilos.aba}
+              className={`${abasEstilos.aba} ${estilos.etiqueta}`}
               aria-pressed={tipo === selecionado}
               aria-label={rotuloTipo(tipo)}
               onClick={() => aoEscolher(tipo)}
@@ -58,7 +58,10 @@ export function Fichario({
           />
         </div>
       )}
-      <div className={abasEstilos.folha}>{children}</div>
+      <div className={estilos.folha}>
+        <span className={estilos.furos} aria-hidden="true" />
+        {children}
+      </div>
     </div>
   )
 }
@@ -102,7 +105,7 @@ function MaisTipos({
       <button
         ref={botao}
         type="button"
-        className={abasEstilos.aba}
+        className={`${abasEstilos.aba} ${estilos.etiqueta}`}
         data-ativo={selecionado !== null || undefined}
         aria-expanded={aberto}
         onClick={() => setAberto(!aberto)}

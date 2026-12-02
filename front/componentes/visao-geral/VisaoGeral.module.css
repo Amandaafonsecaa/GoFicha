@@ -3,19 +3,21 @@
   gap: 20px;
 }
 
-/* Entrada da tela, uma vez ao abrir: cabeçalho, gráfico e os dois cards, em ordem de leitura. */
+/* Entrada da tela, uma vez ao abrir. Ao carregar ou recarregar: o título e, logo depois, o gráfico e os cards juntos.
+   Vindo pela navbar (data-navegou, marcado por ela): também os cards em sequência, em ordem de leitura. */
 @media (prefers-reduced-motion: no-preference) {
   .pagina > :not(.duasColunas),
   .duasColunas > * {
-    animation: entrar 480ms var(--curva) both;
+    animation: var(--entrar) 480ms var(--curva) backwards;
   }
-  .pagina > :nth-child(2) {
+  .pagina > :nth-child(2),
+  .duasColunas > * {
     animation-delay: 140ms;
   }
-  .duasColunas > :nth-child(1) {
+  :global(html[data-navegou]) .duasColunas > :nth-child(1) {
     animation-delay: 280ms;
   }
-  .duasColunas > :nth-child(2) {
+  :global(html[data-navegou]) .duasColunas > :nth-child(2) {
     animation-delay: 420ms;
   }
 }
@@ -336,6 +338,9 @@ a.segmento:hover {
 
 .legenda {
   display: flex;
+  block-size: 45px;
+  align-content: flex-start;
+  overflow: auto;
   flex-wrap: wrap;
   gap: 6px 18px;
   margin: 18px 0 0 36px;
@@ -360,6 +365,7 @@ a.segmento:hover {
 /* ---------- Detalhe do dia ---------- */
 .detalhe {
   display: flex;
+  contain: size;
   flex-direction: column;
   gap: 10px;
   padding: 18px;
@@ -391,6 +397,7 @@ a.segmento:hover {
 }
 
 .detalheLista {
+  min-block-size: 0;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -430,16 +437,23 @@ a.segmento:hover {
 }
 
 /* ---------- Faixa de semanas (estilo app de hábitos) ---------- */
+.espacoSemanas {
+  min-block-size: 81px;
+  padding-top: 20px;
+}
+
 .faixaSemanas {
   display: flex;
   align-items: center;
   gap: 14px;
-  margin-top: 20px;
   padding-top: 16px;
   border-top: 1px solid var(--linha);
 }
 .faixaSemanas ol {
   display: flex;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
   gap: 4px;
   margin: 0;
   padding: 0;
@@ -633,6 +647,10 @@ a.segmento:hover {
   .graficoArea {
     grid-template-columns: 1fr;
   }
+
+  .detalhe {
+    block-size: 250px;
+  }
 }
 
 @media (max-width: 600px) {
@@ -656,6 +674,14 @@ a.segmento:hover {
   .cartaoGrafico,
   .cartao {
     padding: 14px;
+  }
+
+  .dica {
+    display: none;
+  }
+
+  .legenda {
+    block-size: 71px;
   }
 
   .comparacao div {

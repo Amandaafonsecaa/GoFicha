@@ -10,14 +10,16 @@ export type Recurso<T> =
 const carregando = { estado: 'carregando', dados: null, erro: null } as const
 
 /** Carrega `buscar` sempre que `chave` muda; respostas de consultas antigas são descartadas. */
-export function useRecurso<T>(chave: string, buscar: () => Promise<T>) {
+export function useRecurso<T>(chave: string | null, buscar: (chave: string) => Promise<T>) {
   const [tentativa, setTentativa] = useState(0)
-  const alvo = `${chave}#${tentativa}`
+  const alvo = chave === null ? null : `${chave}#${tentativa}`
   const [resultado, setResultado] = useState<{ alvo: string; recurso: Recurso<T> } | null>(null)
 
   useEffect(() => {
+    if (chave === null || alvo === null) return
+
     let ativo = true
-    buscar().then(
+    buscar(chave).then(
       dados => ativo && setResultado({ alvo, recurso: { estado: 'pronto', dados, erro: null } }),
       erro => ativo && setResultado({ alvo, recurso: { estado: 'falha', dados: null, erro } }),
     )

@@ -20,16 +20,18 @@ export function urlFilaDia(data: string, tipo?: string) {
 
 const ALTURA = 200
 
-export function GraficoSemana({ semana }: { semana: Semana }) {
+export function GraficoSemana({ semana }: { semana: Semana | null }) {
   const router = useRouter()
-  const maior = Math.max(1, ...semana.dias.map(d => d.total))
-  const ultimoComDados = [...semana.dias].reverse().find(d => d.total > 0) ?? semana.dias[6]
+  const dias = semana?.dias ?? []
+  const maior = Math.max(1, ...dias.map(d => d.total))
+  const ultimoComDados = [...dias].reverse().find(d => d.total > 0) ?? dias[6]
   const [foco, setFoco] = useState<string | null>(null)
-  const [fixo, setFixo] = useState(ultimoComDados.data)
-  const ativo = semana.dias.find(d => d.data === (foco ?? fixo)) ?? ultimoComDados
+  const [fixo, setFixo] = useState(ultimoComDados?.data)
+  const diaFixo = fixo ?? ultimoComDados?.data
+  const ativo = dias.find(d => d.data === (foco ?? diaFixo)) ?? ultimoComDados
   const botoes = useRef<(HTMLButtonElement | null)[]>([])
-  const totalSemana = semana.dias.reduce((s, d) => s + d.total, 0)
-  const tiposNaSemana = ordemPilha.filter(t => semana.dias.some(d => d.porTipo[t]))
+  const totalSemana = dias.reduce((s, d) => s + d.total, 0)
+  const tiposNaSemana = ordemPilha.filter(t => dias.some(d => d.porTipo[t]))
 
   function teclas(evento: KeyboardEvent<HTMLButtonElement>, indice: number) {
     const passo = { ArrowLeft: -1, ArrowRight: 1, Home: -indice, End: 6 - indice }[evento.key]
@@ -37,7 +39,7 @@ export function GraficoSemana({ semana }: { semana: Semana }) {
     evento.preventDefault()
     const destino = Math.min(6, Math.max(0, indice + passo))
     botoes.current[destino]?.focus()
-    setFixo(semana.dias[destino].data)
+    setFixo(dias[destino]?.data)
   }
 
   return (
@@ -45,23 +47,28 @@ export function GraficoSemana({ semana }: { semana: Semana }) {
       <div className={estilos.grafico}>
         <div
           className={estilos.colunas}
-          role="group"
-          aria-label={`Pedidos com exceção aberta por dia, de ${formatarDataCurta(semana.inicio)} a ${formatarDataCurta(semana.fim)}. Use as setas para trocar de dia e Enter para abrir a fila.`}
+          role={semana ? 'group' : undefined}
+          aria-hidden={!semana || undefined}
+          aria-label={
+            semana
+              ? `Pedidos com exceção aberta por dia, de ${formatarDataCurta(semana.inicio)} a ${formatarDataCurta(semana.fim)}. Use as setas para trocar de dia e Enter para abrir a fila.`
+              : undefined
+          }
           onMouseLeave={() => setFoco(null)}
         >
           {/* grade recessiva */}
           <div className={estilos.grade} aria-hidden="true" style={{ height: ALTURA }}>
-            <span data-valor={formatarInteiro(maior)} />
+            <span data-valor={semana ? formatarInteiro(maior) : undefined} />
             <span data-valor={maior >= 4 ? formatarInteiro(Math.round(maior / 2)) : ''} />
-            <span data-valor="0" />
+            <span data-valor={semana ? '0' : undefined} />
           </div>
-          {semana.dias.map((dia, i) => (
+          {dias.map((dia, i) => (
             <Coluna
               key={dia.data}
               dia={dia}
               maior={maior}
-              ativo={dia.data === ativo.data}
-              tabIndex={dia.data === fixo ? 0 : -1}
+              ativo={dia.data === ativo?.data}
+              tabIndex={dia.data === diaFixo ? 0 : -1}
               refBotao={el => {
                 botoes.current[i] = el
               }}
@@ -73,20 +80,32 @@ export function GraficoSemana({ semana }: { semana: Semana }) {
               ladoDica={i >= 4 ? 'esquerda' : 'direita'}
             />
           ))}
+          {!semana &&
+            Array.from({ length: 7 }, (_, indice) => (
+              <div key={indice} className={estilos.coluna}>
+                <span className={estilos.totalDia} />
+                <div className={estilos.trilho} style={{ height: ALTURA }} />
+                <span className={estilos.dia} />
+              </div>
+            ))}
         </div>
 
-        <ul className={estilos.legenda} aria-label="Legenda por tipo de exceção">
+        <ul className={estilos.legenda} aria-hidden={!semana || undefined} aria-label="Legenda por tipo de exceção">
           {tiposNaSemana.map(tipo => (
             <li key={tipo}>
               <span className={estilos.amostra} style={{ background: corDe(tipo) }} aria-hidden="true" />
               {rotuloDe(tipo)}
             </li>
           ))}
-          {tiposNaSemana.length === 0 && <li>Nenhum pedido com exceção aberta nesta semana.</li>}
+          {semana && tiposNaSemana.length === 0 && <li>Nenhum pedido com exceção aberta nesta semana.</li>}
         </ul>
       </div>
 
-      <DetalheDia dia={ativo} totalSemana={totalSemana} />
+      {ativo ? (
+        <DetalheDia dia={ativo} totalSemana={totalSemana} />
+      ) : (
+        <div className={estilos.detalhe} aria-hidden="true" />
+      )}
     </div>
   )
 }

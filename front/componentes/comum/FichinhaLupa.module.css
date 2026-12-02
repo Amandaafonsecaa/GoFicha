@@ -1,0 +1,29 @@
+.fichinha {
+  height: auto;
+}
+
+/* Chega e depois vasculha sem parar. `--atraso-fichinha` adia a entrada para ela se encaixar numa composição. */
+@media (prefers-reduced-motion: no-preference) {
+  .fichinha:not([data-parado]) {
+    animation:
+      chegar 700ms var(--atraso-fichinha, 0ms) var(--curva) both,
+      vasculhar 3.6s calc(var(--atraso-fichinha, 0ms) + 1340ms) ease-in-out infinite;
+    transform-origin: 50% 90%;
+  }
+}
+
+@keyframes chegar {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes vasculhar {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  50% {
+    transform: rotate(-2.5deg) translateX(-6px);
+  }
+}

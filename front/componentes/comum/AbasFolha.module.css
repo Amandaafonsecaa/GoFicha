@@ -41,6 +41,12 @@
   color: var(--tinta);
   transform: none;
 }
+/* A aba ativa do dossiê termina reta onde encontra a folha. */
+.aba[aria-selected='true'] {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
 .aba[aria-selected='true'] :global(.mono),
 .aba[aria-pressed='true'] :global(.mono),
 .aba[data-ativo] :global(.mono) {

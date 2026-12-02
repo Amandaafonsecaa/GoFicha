@@ -68,9 +68,9 @@
   color: var(--texto);
 }
 
+/* Só a cor muda: outro peso de fonte alteraria a largura do texto e a aba se mexeria. */
 .item[data-ativo] {
   color: var(--texto);
-  font-weight: 600;
 }
 
 .item:focus-visible {

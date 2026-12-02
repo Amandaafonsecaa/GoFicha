@@ -38,7 +38,11 @@ const semAssinatura = () => () => {}
 export function Dossie({ casoId }: { casoId: string }) {
   const dossie = useRecurso(`dossie:${casoId}`, () => buscarDossie(casoId))
   // Lido do sessionStorage só no navegador; no servidor, a fila padrão.
-  const voltar = useSyncExternalStore(semAssinatura, urlDeVolta, () => '/fila')
+  const voltar = useSyncExternalStore(
+    semAssinatura,
+    () => urlDeVolta(casoId),
+    () => '/fila',
+  )
 
   return (
     <div className={estilos.pagina}>
@@ -50,7 +54,7 @@ export function Dossie({ casoId }: { casoId: string }) {
           Fila / Dossiê
         </span>
       </nav>
-      {dossie.estado === 'carregando' && <Carregando texto="Abrindo a pasta…" linhas={5} />}
+      {dossie.estado === 'carregando' && <Carregando mostrarFichinha texto="Abrindo a pasta…" linhas={5} />}
       {dossie.estado === 'falha' && (
         <Falha erro={dossie.erro} titulo="O dossiê não abriu" aoTentar={dossie.recarregar} />
       )}

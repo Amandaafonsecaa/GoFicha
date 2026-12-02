@@ -7,50 +7,8 @@
   transform-origin: 50% 100%;
 }
 
-.fichinha[data-humor='investigando'] .corpo {
-  animation: balanco 1.2s var(--curva) infinite alternate;
-}
-
-.fichinha[data-humor='investigando'] .lupa {
-  animation: varrer 1.6s ease-in-out infinite;
-  transform-origin: 84px 70px;
-}
-
-.fichinha[data-humor='investigando'] .pupila {
-  animation: olhar 1.6s ease-in-out infinite;
-}
-
 .fichinha[data-humor='achou'] .corpo {
   animation: pulo 420ms var(--curva) 1;
-}
-
-@keyframes balanco {
-  from {
-    transform: rotate(-2deg);
-  }
-  to {
-    transform: rotate(2deg);
-  }
-}
-
-@keyframes varrer {
-  0%,
-  100% {
-    transform: translate(0, 0);
-  }
-  50% {
-    transform: translate(-8px, -6px);
-  }
-}
-
-@keyframes olhar {
-  0%,
-  100% {
-    transform: translateX(0);
-  }
-  50% {
-    transform: translateX(3px);
-  }
 }
 
 @keyframes pulo {
@@ -60,9 +18,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .fichinha .corpo,
-  .fichinha .lupa,
-  .fichinha .pupila {
+  .fichinha .corpo {
     animation: none !important;
   }
 }

@@ -1,8 +1,20 @@
 import { explicarErro, liberarSimulacao } from '#front/api/cliente.ts'
 import { Fichinha } from './Fichinha.tsx'
+import { FichinhaConfuso } from './FichinhaEstado.tsx'
+import { TelaCarregando } from './TelaCarregando.tsx'
 import estilos from './Estados.module.css'
 
-export function Carregando({ texto, linhas = 4 }: { texto: string; linhas?: number }) {
+export function Carregando({
+  texto,
+  linhas = 4,
+  mostrarFichinha = false,
+}: {
+  texto: string
+  linhas?: number
+  mostrarFichinha?: boolean
+}) {
+  if (mostrarFichinha) return <TelaCarregando texto={texto} />
+
   return (
     <div className={estilos.carregando} role="status" aria-live="polite">
       <p className={`${estilos.rotulo} mono`}>{texto}</p>
@@ -26,7 +38,7 @@ export function Falha({
 }) {
   return (
     <div className={estilos.aviso} role="alert">
-      <Fichinha humor="falha" tamanho={56} />
+      <FichinhaConfuso className={estilos.mascote} sizes="64px" />
       <div>
         <p className={estilos.titulo}>{titulo}</p>
         <p className={estilos.texto}>{explicarErro(erro)}</p>

@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react'
 import type { Dossie, Fato } from '#back/aplicacao/contratos.ts'
 import { explicarErro, liberarSimulacao } from '#front/api/cliente.ts'
-import { Fichinha } from '#front/componentes/comum/Fichinha.tsx'
+import { FichinhaConfuso, FichinhaFolheando } from '#front/componentes/comum/FichinhaEstado.tsx'
+import { FichinhaLupa } from '#front/componentes/comum/FichinhaLupa.tsx'
 import { formatarData, formatarMoeda, formatarPercentual } from '#front/formatacao.ts'
 import { motivosDegradacao, rotuloFonte, rotulosAcao, rotuloTipo } from '#front/rotulos.ts'
 import type { EstadoInvestigacao } from './Dossie.tsx'
@@ -40,36 +41,43 @@ export function FolhaInvestigacao({
   aoDesatualizar?: () => void
   aoVerNota: () => void
 }) {
+  const investigando = estado.fase === 'investigando'
   return (
     <div className={estilos.folhaConteudo}>
       <div className={estilos.folhaTopo}>
         <h2 className={estilos.folhaTitulo}>Investigação</h2>
-        {estado.fase !== 'investigando' && (
-          <button type="button" className="botao" data-acento onClick={aoInvestigar}>
-            {estado.fase === 'parado' ? 'Investigar com o Fichinha' : 'Investigar de novo'}
-          </button>
-        )}
+        <button type="button" className="botao" data-acento disabled={investigando} onClick={aoInvestigar}>
+          {estado.fase === 'parado' || investigando ? 'Investigar com o Fichinha' : 'Investigar de novo'}
+        </button>
       </div>
 
-      {estado.fase === 'parado' && (
-        <div className={estilos.fichinhaConvite}>
-          <Fichinha humor="repouso" tamanho={84} />
-          <div>
-            <p className={estilos.conviteTitulo}>O Fichinha reúne as evidências deste pedido.</p>
-            <p className={estilos.conviteTexto}>
-              Ele cita a fonte de cada fato e sugere uma próxima ação de um catálogo fechado. Os números vêm das regras
-              da aplicação, não do modelo. A sugestão sempre passa por revisão humana.
-            </p>
+      {(estado.fase === 'parado' || investigando) && (
+        <div className={estilos.fichinhaConvite} data-investigando={investigando || undefined}>
+          <div className={estilos.palcoFichinha} aria-hidden="true">
+            <div className={estilos.poseLupa}>
+              <FichinhaLupa className={estilos.fichinhaLupa} sizes="180px" />
+            </div>
+            <div className={estilos.poseFolheando}>
+              <FichinhaFolheando className={estilos.fichinhaFolheando} />
+            </div>
+          </div>
+          <div className={estilos.textoInvestigacao}>
+            <div className={estilos.textoConvite}>
+              <p className={estilos.conviteTitulo}>O Fichinha reúne as evidências deste pedido.</p>
+              <p className={estilos.conviteTexto}>
+                Ele cita a fonte de cada fato e sugere uma próxima ação de um catálogo fechado. Os números vêm das
+                regras da aplicação, não do modelo. A sugestão sempre passa por revisão humana.
+              </p>
+            </div>
+            {investigando && <Investigando />}
           </div>
         </div>
       )}
 
-      {estado.fase === 'investigando' && <Investigando />}
-
       {estado.fase === 'falha' && (
         <>
           <div className={estilos.avisoInvestigacao} role="alert">
-            <Fichinha humor="falha" tamanho={64} />
+            <FichinhaConfuso className={estilos.fichinhaConfuso} sizes="110px" />
             <div>
               <p className={estilos.conviteTitulo}>A investigação não terminou.</p>
               <p className={estilos.conviteTexto}>{explicarErro(estado.erro)} Os fatos do dossiê continuam abaixo.</p>
@@ -91,7 +99,7 @@ export function FolhaInvestigacao({
       {estado.fase === 'pronto' && estado.resultado.status === 'degraded' && (
         <>
           <div className={estilos.avisoInvestigacao} role="alert">
-            <Fichinha humor="falha" tamanho={64} />
+            <FichinhaConfuso className={estilos.fichinhaConfuso} sizes="110px" />
             <div>
               <p className={estilos.conviteTitulo}>O Fichinha não conseguiu concluir a análise.</p>
               <p className={estilos.conviteTexto}>
@@ -127,17 +135,9 @@ function Investigando() {
     return () => clearInterval(id)
   }, [])
   return (
-    <div className={estilos.investigando} role="status" aria-live="polite">
-      <Fichinha humor="investigando" tamanho={96} />
-      <div>
-        <p className={estilos.conviteTitulo}>O Fichinha está investigando…</p>
-        <p className={`${estilos.etapa} mono`} key={etapa}>
-          {etapas[etapa]}
-        </p>
-        <span className={estilos.progresso} aria-hidden="true">
-          <span />
-        </span>
-      </div>
+    <div role="status" className={estilos.etapasInvestigacao}>
+      <p className={estilos.conviteTitulo}>O Fichinha está investigando…</p>
+      <p className={estilos.conviteTexto}>{etapas[etapa]}</p>
     </div>
   )
 }

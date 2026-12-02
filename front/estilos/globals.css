@@ -24,6 +24,9 @@
   --rapido: 160ms;
   --medio: 240ms;
   --curva: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* Nos CSS Modules use var(--entrar): o nome escrito direto é renomeado e não acha o keyframe global.
+     Termine em `backwards`: com `both` a camada fica para sempre e cobre os menus dos filtros. */
+  --entrar: entrar;
 
   color-scheme: dark;
 }
@@ -40,6 +43,8 @@ body {
 /* Rolagem suave em âncoras e rolagens programáticas; a navbar fixa não cobre o destino. */
 html {
   scroll-padding-top: calc(var(--navbar) + 16px);
+  /* Barra de rolagem sempre presente: sem isto, ela some nas telas curtas e a navbar pula para o lado na troca. */
+  overflow-y: scroll;
 }
 @media (prefers-reduced-motion: no-preference) {
   html {
@@ -207,18 +212,6 @@ select {
   color: var(--grafite);
 }
 
-.aviso-ficticio {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 10px;
-  border: 1px dashed var(--grafite);
-  border-radius: 4px;
-  font-family: var(--fonte-mono), ui-monospace, monospace;
-  font-size: 11px;
-  color: var(--grafite);
-}
-
 @keyframes entrar {
   from {
     opacity: 0;
@@ -242,6 +235,70 @@ select {
   [data-revelar='visivel'] [data-revelar-item] {
     animation: entrar var(--revelar-duracao, 480ms) var(--curva) calc(var(--ordem, 0) * var(--revelar-intervalo, 140ms))
       both;
+  }
+}
+
+/*
+ * Troca de seção (TransicaoDeSecao + links da navbar): a tela atual sai depressa e a nova desliza do lado da aba
+ * escolhida. Ela espera a atual quase sumir, para os textos não se sobreporem; dentro dela roda a cascata de cada tela.
+ * Só o conteúdo é fotografado: com a raiz fora da transição, a navbar e a faixa continuam vivas e clicáveis. O recorte
+ * impede que uma tela rolada passe por cima delas (acompanha a altura da navbar, que no celular tem duas linhas).
+ */
+html {
+  view-transition-name: none;
+}
+::view-transition {
+  /* Sem a raiz na transição, o React anima esta camada para 0 × 0 e o recorte esconderia tudo; daí o !important. */
+  width: 100vw !important;
+  height: 100vh !important;
+  pointer-events: none;
+  clip-path: inset(calc(var(--navbar) + 1px) 0 6px);
+}
+@media (max-width: 660px) {
+  ::view-transition {
+    clip-path: inset(93px 0 6px);
+  }
+}
+::view-transition-old(.secao-avanca),
+::view-transition-old(.secao-volta) {
+  animation: sairSecao 160ms ease-in both;
+}
+::view-transition-new(.secao-avanca),
+::view-transition-new(.secao-volta) {
+  animation: chegarSecao 360ms 100ms var(--curva) both;
+}
+::view-transition-old(.secao-avanca) {
+  --desvio: -20px;
+}
+::view-transition-new(.secao-avanca) {
+  --desvio: 32px;
+}
+::view-transition-old(.secao-volta) {
+  --desvio: 20px;
+}
+::view-transition-new(.secao-volta) {
+  --desvio: -32px;
+}
+@keyframes sairSecao {
+  to {
+    opacity: 0;
+    transform: translateX(var(--desvio));
+  }
+}
+@keyframes chegarSecao {
+  from {
+    opacity: 0;
+    transform: translateX(var(--desvio));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+  ::view-transition-old(*) {
+    display: none;
   }
 }
 

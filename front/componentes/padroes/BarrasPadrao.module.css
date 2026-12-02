@@ -66,7 +66,7 @@
   padding: 10px 12px;
   border-radius: 10px;
   border: 1px solid transparent;
-  animation: entrar var(--medio) var(--curva) both;
+  animation: var(--entrar) var(--medio) var(--curva) backwards;
 }
 .linha:has(.verNaFila) {
   grid-template-columns: 180px minmax(120px, 1fr) auto auto;

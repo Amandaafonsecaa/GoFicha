@@ -246,23 +246,17 @@
 .mascote {
   position: relative;
   width: min(100%, 460px);
-  height: auto;
+  --atraso-fichinha: 260ms;
 }
 
 /* Abertura: sobretítulo, título, descrição e botões em sequência (520 ms cada, 130 ms entre eles); a ficha e o
    Fichinha entram junto da composição. */
 @media (prefers-reduced-motion: no-preference) {
-  .mascote {
-    animation:
-      chegar 700ms 260ms var(--curva) both,
-      vasculhar 3.6s 1.6s ease-in-out infinite;
-    transform-origin: 50% 90%;
-  }
   .fichaFundo {
     animation: assentar 640ms 140ms var(--curva) both;
   }
   .aberturaTexto > * {
-    animation: entrar 520ms var(--curva) both;
+    animation: var(--entrar) 520ms var(--curva) backwards;
   }
   .aberturaTexto > :nth-child(2) {
     animation-delay: 130ms;
@@ -275,21 +269,6 @@
   }
 }
 
-@keyframes chegar {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-}
-@keyframes vasculhar {
-  0%,
-  100% {
-    transform: rotate(0);
-  }
-  50% {
-    transform: rotate(-2.5deg) translateX(-6px);
-  }
-}
 @keyframes assentar {
   from {
     opacity: 0;
@@ -759,10 +738,38 @@
   padding: 104px 0 0;
 }
 
-/* Seção do gaveteiro: a rolagem conduz a gaveta enquanto a seção atravessa a tela. Só uma folga curta no fim, para
-   sobrar um trecho com a gaveta já aberta antes de a página acabar. */
+/* Seção do gaveteiro em telas baixas: a gaveta abre enquanto a seção atravessa a tela, com uma folga curta no fim. */
 .trilhoGaveta[data-rolagem] {
   padding-bottom: 8vh;
+}
+
+/* Com altura para caber inteira, a cena fica presa abaixo do topo (64px) por 140svh de rolagem enquanto a gaveta abre.
+   Aumente ou diminua os 140svh para deixar o trecho mais longo ou mais curto. */
+@media (prefers-reduced-motion: no-preference) and (min-height: 700px) and (min-width: 901px),
+  (prefers-reduced-motion: no-preference) and (min-height: 700px) and (max-width: 400px),
+  (prefers-reduced-motion: no-preference) and (min-height: 760px) and (max-width: 440px),
+  (prefers-reduced-motion: no-preference) and (min-height: 920px) {
+  .convite:has(.cenaGaveta) {
+    padding-top: 0;
+  }
+  .trilhoGaveta,
+  .trilhoGaveta[data-rolagem] {
+    height: calc(100svh - 64px + 140svh);
+    padding-bottom: 0;
+  }
+  .cenaGaveta {
+    position: sticky;
+    top: 64px;
+    height: calc(100svh - 64px);
+    display: grid;
+    align-items: center;
+  }
+  .cenaGaveta > * {
+    width: 100%;
+  }
+  .trilhoGaveta + .rodape {
+    margin-top: 0;
+  }
 }
 
 .conviteInterno {
@@ -793,6 +800,15 @@
   font-size: 13px;
   color: var(--grafite);
   position: relative;
+}
+.rodape a {
+  color: inherit;
+  text-decoration-color: var(--borda-creme);
+  text-underline-offset: 2px;
+  transition: text-decoration-color var(--rapido) var(--curva);
+}
+.rodape a:hover {
+  text-decoration-color: currentcolor;
 }
 .rodape::after {
   content: '';

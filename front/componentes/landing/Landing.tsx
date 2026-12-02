@@ -1,4 +1,3 @@
-import Image from 'next/image'
 import Link from 'next/link'
 import type { Dossie, Fila, Padroes } from '#back/aplicacao/contratos.ts'
 import {
@@ -10,6 +9,7 @@ import {
   moedaOuIndisponivel,
 } from '#front/formatacao.ts'
 import { rotuloTipo } from '#front/rotulos.ts'
+import { FichinhaLupa } from '#front/componentes/comum/FichinhaLupa.tsx'
 import { itemRevelado } from '#front/componentes/comum/item-revelado.ts'
 import { Revelar } from '#front/componentes/comum/Revelar.tsx'
 import estilos from './Landing.module.css'
@@ -85,7 +85,6 @@ function Abertura() {
   return (
     <section className={estilos.abertura} aria-labelledby="titulo-landing">
       <div className={estilos.aberturaTexto}>
-        <p className={`${estilos.sobretitulo} mono`}>OPS:: Exceções de pedidos</p>
         <h1 id="titulo-landing" className={estilos.titulo}>
           Central de investigação de pedidos
         </h1>
@@ -108,15 +107,7 @@ function Abertura() {
           <span className={estilos.fichaLinhaCurta} />
         </div>
         <span className={estilos.fita} />
-        <Image
-          src="/fichinha/buscando.png"
-          alt=""
-          width={890}
-          height={654}
-          priority
-          className={estilos.mascote}
-          sizes="(max-width: 860px) 80vw, 460px"
-        />
+        <FichinhaLupa priority className={estilos.mascote} sizes="(max-width: 860px) 80vw, 460px" />
       </div>
     </section>
   )
@@ -378,7 +369,9 @@ function Convite() {
       </TrilhoGaveta>
       <footer className={estilos.rodape}>
         <span>GoFicha</span>
-        <span>Todos os pedidos exibidos são fictícios.</span>
+        <span>
+          by <a href="mailto:amandafonsecarod09@gmail.com">amandafonsecarod09@gmail.com</a>
+        </span>
       </footer>
     </section>
   )

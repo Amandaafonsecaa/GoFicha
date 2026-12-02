@@ -74,3 +74,5 @@ originais e são servidos pelo app em `/licencas/`.
 
 As imagens `buscando.png` e `concluido.png`, em `front/public/fichinha/`, são adaptações de poses da prancha do
 Fichinha, cuja arte foi gerada com GPT.
+
+As poses de carregamento e falha foram geradas com ImageGen a partir do Fichinha da landing.

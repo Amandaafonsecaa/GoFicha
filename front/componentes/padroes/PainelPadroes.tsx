@@ -8,6 +8,7 @@ import { useRecurso } from '#front/api/use-recurso.ts'
 import filtrosEstilos from '#front/componentes/comum/BarraFiltros.module.css'
 import { FiltroPeriodo } from '#front/componentes/comum/FiltroPeriodo.tsx'
 import { Seletor } from '#front/componentes/comum/Seletor.tsx'
+import { TelaCarregando } from '#front/componentes/comum/TelaCarregando.tsx'
 import { formatarData } from '#front/formatacao.ts'
 import { dimensoesPadrao, rotulosDimensao } from '#front/rotulos.ts'
 import { Fichario } from './Fichario.tsx'
@@ -115,11 +116,14 @@ export function PainelPadroes() {
 
       <Fichario frequencias={frequencias} selecionado={tipo} aoEscolher={escolherTipo}>
         <section className={estilos.resultado} aria-label="Resultado da análise" aria-busy={!dados}>
-          {padroes.estado === 'carregando' && (
-            <p className={exibido ? 'sr-only' : estilos.estado} role="status">
-              Procurando concentrações…
-            </p>
-          )}
+          {padroes.estado === 'carregando' &&
+            (exibido ? (
+              <p className="sr-only" role="status">
+                Procurando concentrações…
+              </p>
+            ) : (
+              <TelaCarregando texto="Procurando concentrações…" />
+            ))}
           {padroes.estado === 'falha' && (
             <div className={estilos.estado} role="alert">
               <p>Os padrões não carregaram.</p>

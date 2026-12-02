@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useLayoutEffect } from 'react'
 import { buscarFila } from '#front/api/cliente.ts'
 import { useRecurso } from '#front/api/use-recurso.ts'
 import { Carregando, Falha, Vazio } from '#front/componentes/comum/Estados.tsx'
@@ -12,7 +13,17 @@ import { lerCalendario, lerSemana, type Calendario } from './dados-semana.ts'
 import { GraficoSemana } from './GraficoSemana.tsx'
 import estilos from './VisaoGeral.module.css'
 
+/** Só a primeira montagem depois de carregar a página conta como recarregamento. */
+let jaAbriu = false
+
 export function VisaoGeral() {
+  // Ao recarregar, abre no topo como Fila e Padrões, em vez de surgir no meio da página.
+  useLayoutEffect(() => {
+    const [navegacao] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[]
+    if (!jaAbriu && navegacao?.type === 'reload') window.scrollTo({ top: 0, behavior: 'instant' })
+    jaAbriu = true
+  }, [])
+
   const calendario = useRecurso('calendario', lerCalendario)
   const resumo = useRecurso('resumo', () => buscarFila(new URLSearchParams({ limite: '3' })))
 
@@ -23,11 +34,10 @@ export function VisaoGeral() {
       </header>
 
       <section className={estilos.cartaoGrafico} aria-labelledby="grafico-titulo">
-        {calendario.estado === 'carregando' && <Carregando texto="Contando os pedidos da semana…" linhas={3} />}
         {calendario.estado === 'falha' && (
           <Falha erro={calendario.erro} titulo="O gráfico não carregou" aoTentar={calendario.recarregar} />
         )}
-        {calendario.estado === 'pronto' && <Semanas calendario={calendario.dados} />}
+        {calendario.estado !== 'falha' && <Semanas calendario={calendario.dados} />}
       </section>
 
       <div className={estilos.duasColunas}>
@@ -90,16 +100,16 @@ export function VisaoGeral() {
   )
 }
 
-function Semanas({ calendario }: { calendario: Calendario }) {
+function Semanas({ calendario }: { calendario: Calendario | null }) {
   const router = useRouter()
   const caminho = usePathname()
   const params = useSearchParams()
-  const { semanas } = calendario
+  const semanas = calendario?.semanas ?? []
   const comDados = semanas.find(s => s.total > 0) ?? semanas[0]
   const pedida = semanas.find(s => s.fim === params.get('semana'))
   const atual = pedida ?? comDados
-  const indice = semanas.indexOf(atual)
-  const semana = useRecurso(`semana:${atual.fim}`, () => lerSemana(atual.fim))
+  const indice = atual ? semanas.indexOf(atual) : -1
+  const semana = useRecurso(atual?.fim ?? null, lerSemana)
   const maiorSemana = Math.max(1, ...semanas.map(s => s.total))
 
   function irPara(fim: string) {
@@ -123,13 +133,13 @@ function Semanas({ calendario }: { calendario: Calendario }) {
             type="button"
             className={estilos.seta}
             onClick={() => irPara(semanas[indice + 1].fim)}
-            disabled={indice >= semanas.length - 1}
+            disabled={!atual || indice >= semanas.length - 1}
             aria-label="Semana anterior"
           >
             ‹
           </button>
           <span className={`${estilos.intervalo} mono`} aria-live="polite">
-            {formatarDataCurta(somarDias(atual.fim, -6))} – {formatarDataCurta(atual.fim)}
+            {atual && `${formatarDataCurta(somarDias(atual.fim, -6))} – ${formatarDataCurta(atual.fim)}`}
           </span>
           <button
             type="button"
@@ -143,31 +153,37 @@ function Semanas({ calendario }: { calendario: Calendario }) {
         </div>
       </div>
 
-      {semana.estado === 'carregando' && <Carregando texto="Contando os dias…" linhas={3} />}
-      {semana.estado === 'falha' && <Falha erro={semana.erro} aoTentar={semana.recarregar} />}
-      {semana.estado === 'pronto' && <GraficoSemana key={atual.fim} semana={semana.dados} />}
-
-      {semanas.length > 1 && (
-        <nav className={estilos.faixaSemanas} aria-label="Semanas com dados">
-          <span className="rotulo-mono">Semanas</span>
-          <ol>
-            {[...semanas].reverse().map(s => (
-              <li key={s.fim}>
-                <button
-                  type="button"
-                  onClick={() => irPara(s.fim)}
-                  className={estilos.semanaMini}
-                  aria-current={s.fim === atual.fim ? 'true' : undefined}
-                  aria-label={`Semana até ${formatarDataCurta(s.fim)}: ${s.total} pedidos com exceção aberta`}
-                  title={`Até ${formatarDataCurta(s.fim)} · ${s.total} pedidos únicos no período`}
-                >
-                  <span style={{ height: `${Math.max(2, (s.total / maiorSemana) * 28)}px` }} />
-                </button>
-              </li>
-            ))}
-          </ol>
-        </nav>
+      {semana.estado === 'carregando' && (
+        <p className="sr-only" role="status">
+          Contando os dias…
+        </p>
       )}
+      {semana.estado === 'falha' && <Falha erro={semana.erro} aoTentar={semana.recarregar} />}
+      {semana.estado !== 'falha' && <GraficoSemana key={atual?.fim} semana={semana.dados} />}
+
+      <div className={estilos.espacoSemanas}>
+        {semanas.length > 1 && (
+          <nav className={estilos.faixaSemanas} aria-label="Semanas com dados">
+            <span className="rotulo-mono">Semanas</span>
+            <ol>
+              {[...semanas].reverse().map(s => (
+                <li key={s.fim}>
+                  <button
+                    type="button"
+                    onClick={() => irPara(s.fim)}
+                    className={estilos.semanaMini}
+                    aria-current={s.fim === atual?.fim ? 'true' : undefined}
+                    aria-label={`Semana até ${formatarDataCurta(s.fim)}: ${s.total} pedidos com exceção aberta`}
+                    title={`Até ${formatarDataCurta(s.fim)} · ${s.total} pedidos únicos no período`}
+                  >
+                    <span style={{ height: `${Math.max(2, (s.total / maiorSemana) * 28)}px` }} />
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </nav>
+        )}
+      </div>
     </>
   )
 }

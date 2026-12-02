@@ -7,7 +7,7 @@
 /* Entrada da tela, uma vez ao abrir: cabeçalho, filtros e o fichário. A folha depois só faz a troca de resultado. */
 @media (prefers-reduced-motion: no-preference) {
   .pagina > :nth-child(-n + 3) {
-    animation: entrar 480ms var(--curva) both;
+    animation: var(--entrar) 480ms var(--curva) backwards;
   }
   .pagina > :nth-child(2) {
     animation-delay: 140ms;
@@ -67,6 +67,6 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .troca {
-    animation: entrar 320ms var(--curva) both;
+    animation: var(--entrar) 320ms var(--curva) backwards;
   }
 }

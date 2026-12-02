@@ -522,7 +522,6 @@
 
 /* ---------- Investigação ---------- */
 .fichinhaConvite,
-.investigando,
 .avisoInvestigacao {
   display: flex;
   align-items: center;
@@ -531,17 +530,78 @@
   border-radius: 12px;
   border: 1.5px dashed #b9b6ae;
 }
-.investigando > div {
-  flex: 1;
-  min-width: 0;
-}
-.investigando {
-  border-color: var(--fita-tinta);
-  background: rgb(212 191 92 / 12%);
-}
 .avisoInvestigacao {
   align-items: flex-start;
   border-color: var(--tinta);
+}
+
+.fichinhaLupa {
+  flex: none;
+  width: 180px;
+}
+.palcoFichinha {
+  position: relative;
+  flex: none;
+  width: min(180px, 100%);
+  height: 146px;
+}
+
+.poseLupa,
+.poseFolheando {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.fichinhaFolheando {
+  width: 109px;
+}
+
+.poseFolheando,
+.fichinhaConvite[data-investigando] .poseLupa,
+.fichinhaConvite[data-investigando] .textoConvite {
+  visibility: hidden;
+}
+
+.fichinhaConvite[data-investigando] .poseFolheando {
+  visibility: visible;
+}
+
+.textoInvestigacao {
+  display: grid;
+  min-width: 0;
+}
+
+.textoConvite,
+.etapasInvestigacao {
+  grid-area: 1 / 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fichinhaConvite[data-investigando] .poseLupa {
+    animation: virarMascote 150ms ease-in both;
+  }
+
+  .fichinhaConvite[data-investigando] .poseFolheando {
+    animation: virarMascote 180ms 150ms ease-out reverse both;
+  }
+}
+
+@keyframes virarMascote {
+  from {
+    visibility: visible;
+    transform: scaleX(1);
+  }
+
+  to {
+    visibility: hidden;
+    transform: scaleX(0);
+  }
+}
+
+.fichinhaConfuso {
+  width: 110px;
 }
 
 .conviteTitulo {
@@ -556,37 +616,6 @@
   font-size: 14px;
   color: var(--grafite-papel);
   max-width: 560px;
-}
-
-.etapa {
-  margin: 0 0 12px;
-  font-size: 13px;
-  color: var(--grafite-papel);
-  animation: entrar var(--medio) var(--curva);
-}
-
-.progresso {
-  display: block;
-  width: min(100%, 240px);
-  height: 4px;
-  border-radius: 4px;
-  background: #cfccc5;
-  overflow: hidden;
-}
-.progresso span {
-  display: block;
-  width: 40%;
-  height: 100%;
-  background: var(--tinta);
-  animation: correr 1.2s ease-in-out infinite;
-}
-@keyframes correr {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(250%);
-  }
 }
 
 .resultado {
@@ -1061,15 +1090,10 @@ button.recorte[aria-pressed='true'] {
   }
 
   .fichinhaConvite,
-  .investigando,
   .avisoInvestigacao {
     flex-direction: column;
     align-items: flex-start;
     gap: 12px;
     padding: 14px;
-  }
-
-  .investigando > div {
-    align-self: stretch;
   }
 }

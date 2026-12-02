@@ -21,7 +21,7 @@ import {
   tiposExcecao,
   type CampoFiltro,
 } from '#front/rotulos.ts'
-import { lerContextoFila, salvarContextoFila, type ContextoFila } from './contexto-fila.ts'
+import { consumirContextoFila, PARAM_RETORNO_FILA, salvarContextoFila, type ContextoFila } from './contexto-fila.ts'
 import estilos from './FilaPedidos.module.css'
 
 const PAGINA = 25
@@ -52,6 +52,7 @@ export function FilaPedidos() {
   const router = useRouter()
   const caminho = usePathname()
   const params = useSearchParams()
+  const retorno = params.get(PARAM_RETORNO_FILA)
   const ordem: Ordem = params.get('ordem') === 'chegada' ? 'chegada' : 'prioridade'
 
   // Recorte = filtros + ordem. Mudou o recorte, o cursor é descartado e a lista recomeça.
@@ -82,10 +83,14 @@ export function FilaPedidos() {
   const resumo = useRef<HTMLParagraphElement>(null)
   const moverFoco = useRef(false)
 
+  useLayoutEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [retorno])
+
   useEffect(() => {
     let ativo = true
-    if (origem.current === undefined) origem.current = lerContextoFila()
-    if (origem.current?.consulta !== consulta || cursoresEscolhidos) origem.current = null
+    if (origem.current === undefined) origem.current = retorno ? consumirContextoFila(retorno) : null
+    if (!retorno || origem.current?.consulta !== consulta || cursoresEscolhidos) origem.current = null
     const anterior = origem.current
     restaurar.current = anterior
     const cursores = cursoresEscolhidos ?? anterior?.cursores ?? PRIMEIRA_PAGINA
@@ -122,7 +127,7 @@ export function FilaPedidos() {
     return () => {
       ativo = false
     }
-  }, [alvo, consulta, ordem, cursoresEscolhidos])
+  }, [alvo, consulta, ordem, cursoresEscolhidos, retorno])
 
   // Ao voltar do dossiê: mesma página, rolagem e foco na ficha que foi aberta.
   useLayoutEffect(() => {
@@ -163,6 +168,7 @@ export function FilaPedidos() {
     (mudancas: Record<string, string | null>) => {
       const novo = new URLSearchParams(params.toString())
       novo.delete('cursor')
+      novo.delete(PARAM_RETORNO_FILA)
       setPaginacao(null)
       origem.current = null
       for (const [chave, valor] of Object.entries(mudancas)) {
@@ -206,17 +212,10 @@ export function FilaPedidos() {
   const reordenada = !!exibicao?.trocou
   const primeiraCarga = !!exibicao?.primeira
 
-  const fila = estado.fase === 'pronto' ? estado.fila : null
-
   return (
     <div className={estilos.pagina}>
       <header className={estilos.cabecalho}>
         <h1 className={estilos.titulo}>Fila</h1>
-        {fila && (
-          <span className="aviso-ficticio">
-            {fila.simulado ? 'Dados fictícios de demonstração' : 'Dados de Operações · importação local'}
-          </span>
-        )}
       </header>
 
       <div className={estilos.ordenacao}>
@@ -240,7 +239,7 @@ export function FilaPedidos() {
 
       <BarraFiltros filtros={filtros} atualizar={atualizar} limpar={limparFiltros} />
 
-      {estado.fase === 'carregando' && <Carregando texto="Abrindo as fichas…" linhas={6} />}
+      {estado.fase === 'carregando' && <Carregando mostrarFichinha texto="Abrindo as fichas…" linhas={6} />}
       {estado.fase === 'falha' && (
         <Falha erro={estado.erro} titulo="A fila não carregou" aoTentar={() => setTentativa(t => t + 1)} />
       )}

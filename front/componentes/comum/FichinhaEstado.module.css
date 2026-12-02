@@ -1,0 +1,47 @@
+.folheando,
+.confuso {
+  display: block;
+  flex: none;
+  max-width: 100%;
+}
+
+.folheando {
+  aspect-ratio: 320 / 427;
+  background: url('/fichinha/folheando.webp') no-repeat 0 50% / 400% 100%;
+}
+
+.confuso {
+  height: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .folheando {
+    animation: folhear 1.15s steps(4, jump-none) infinite;
+  }
+
+  .confuso {
+    animation: hesitar 580ms var(--curva) both;
+    transform-origin: 50% 88%;
+  }
+}
+
+@keyframes folhear {
+  to {
+    background-position-x: 100%;
+  }
+}
+
+@keyframes hesitar {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+
+  35% {
+    transform: rotate(-4deg);
+  }
+
+  70% {
+    transform: rotate(2deg);
+  }
+}
